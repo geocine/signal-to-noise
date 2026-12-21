@@ -66,6 +66,37 @@
     }
     return prev[b.length];
   }
+  // Word endings: FLYING / FLIED / FLY, RUNNING / RUN, BAKED / BAKE all reduce to one root.
+  // Only one ending is stripped, and only when a 3+ letter root is left.
+  function root(s) {
+    let k = dupKey(s);
+    if (k.length > 5 && k.endsWith('ING')) k = k.slice(0, -3);
+    else if (k.length > 4 && k.endsWith('IED')) k = k.slice(0, -3) + 'Y';
+    else if (k.length > 4 && k.endsWith('ED') && !k.endsWith('EED')) k = k.slice(0, -2);
+    if (k.length > 3 && k[k.length - 1] === k[k.length - 2] && !/[AEIOU]/.test(k[k.length - 1])) k = k.slice(0, -1);
+    if (k.length > 3 && k.endsWith('E')) k = k.slice(0, -1);
+    return k;
+  }
+  // Two neighbouring letters swapped: RUNWYA / RUNWAY.
+  function swapped(a, b) {
+    if (a.length !== b.length) return false;
+    const d = [];
+    for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) d.push(i);
+    return d.length === 2 && d[1] === d[0] + 1 && a[d[0]] === b[d[1]] && a[d[1]] === b[d[0]];
+  }
+  // Do two clues count as the same clue (and cancel)?
+  // Same word ignoring case, accents, punctuation and plurals; the same root word; or a typo:
+  // two neighbouring letters swapped or one letter missing/extra (6+ letters), or one letter changed (8+ letters).
+  // Changed letters need longer words because PRESENT/PREVENT and MARRIED/CARRIED are real, different words.
+  function sameClue(x, y) {
+    const a = dupKey(x), b = dupKey(y);
+    if (!a || !b) return false;
+    if (a === b || root(x) === root(y)) return true;
+    const n = Math.min(a.length, b.length);
+    if (n >= 6 && swapped(a, b)) return true;
+    if (a.length !== b.length) return n >= 6 && lev(a, b) <= 1;
+    return n >= 8 && lev(a, b) <= 1;
+  }
   function guessMatches(guess, pair) {
     const g = dupKey(guess);
     if (g.length < 2) return false;
@@ -379,9 +410,12 @@
 
     enterFlip() {
       const c = this.cur;
-      const groups = {};
-      for (const [id, clue] of Object.entries(c.clues)) (groups[dupKey(clue)] = groups[dupKey(clue)] || []).push(id);
-      for (const g of Object.values(groups)) if (g.length > 1) for (const id of g) c.cancelled[id] = true;
+      const list = Object.entries(c.clues);
+      for (let i = 0; i < list.length; i++) {
+        for (let j = i + 1; j < list.length; j++) {
+          if (sameClue(list[i][1], list[j][1])) c.cancelled[list[i][0]] = c.cancelled[list[j][0]] = true;
+        }
+      }
       this.setPhase('flip', DUR.flip);
     }
 
@@ -530,5 +564,5 @@
     }
   }
 
-  return { Game, ROUNDS, MIN_PLAYERS, PTS, DUR, FINAL_DUR, validateClue, guessMatches, dupKey, rid };
+  return { Game, ROUNDS, MIN_PLAYERS, PTS, DUR, FINAL_DUR, validateClue, guessMatches, dupKey, sameClue, rid };
 });

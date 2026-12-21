@@ -4,7 +4,7 @@ A quiet 15–20 minute party game for 3–24 players. The TV shows the shared
 screen; everyone plays silently on their own phone at the same time.
 
 Each round most players get the **real word**, two get a close **decoy** (without being told),
-and one is **Blind** (category only). Everyone types one clue; duplicate clues cancel. Then
+and one is **Blind** (category only). Everyone types one clue; duplicate clues cancel (plurals, word endings like FLY/FLYING and small typos count as duplicates; synonyms do not). Then
 everyone votes for 2 suspects, and anyone who doubts their word can guess the real one.
 
 ## How it runs (no server)
