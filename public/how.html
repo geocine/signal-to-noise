@@ -1,0 +1,384 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to play · Signal / Noise</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400..700&family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+:root { --ink:#0C1020; --panel:#141A2E; --line:#28314F; --hair:#1F2742; --text:#EEF2F8; --soft:#AEB9CF; --mute:#7C88A3; --sig:#3FE0FF; --noi:#FF6F9C; --bli:#FFC54D; --ok:#45E3A3; }
+section { padding:128px; box-sizing:border-box; background:#0C1020; color:#EEF2F8; font-family:'Inter', Arial, sans-serif; display:flex; flex-direction:column; }
+section.alt { background:#121830; }
+section.statement { background:#3FE0FF; color:#0C1020; justify-content:center; }
+h1, h2, h3 { font-family:'Space Grotesk', Arial, sans-serif; margin:0; letter-spacing:-0.02em; font-weight:700; }
+h1 { font-size:200px; line-height:0.92; }
+h2 { font-size:72px; line-height:1.05; margin-bottom:64px; max-width:1500px; }
+h3 { font-size:36px; line-height:1.15; margin:0 0 12px; }
+p { margin:0; font-size:28px; line-height:1.45; }
+.eyebrow { font-family:'JetBrains Mono', 'Courier New', monospace; font-size:24px; font-weight:700; letter-spacing:0.12em; text-transform:uppercase; color:#3FE0FF; margin-bottom:28px; }
+.statement .eyebrow { color:#0C1020; }
+.mono { font-family:'JetBrains Mono', 'Courier New', monospace; }
+.lede { font-size:36px; line-height:1.4; color:#AEB9CF; max-width:1240px; }
+.soft { color:#AEB9CF; } .mute { color:#7C88A3; }
+.sig { color:#3FE0FF; } .noi { color:#FF6F9C; } .bli { color:#FFC54D; } .ok { color:#45E3A3; }
+.spacer { flex:1; }
+
+/* phone mockups */
+.phones { display:flex; gap:112px; align-items:flex-start; }
+.phone-col { display:flex; flex-direction:column; gap:28px; width:480px; }
+.phone { width:480px; height:420px; box-sizing:border-box; border:3px solid #28314F; border-radius:56px; background:#0A0E1B; padding:40px 32px; display:flex; flex-direction:column; gap:20px; }
+.chip { border:2px solid #28314F; border-radius:22px; padding:18px 24px; background:#141A2E; }
+.chip .k { font-family:'JetBrains Mono', 'Courier New', monospace; font-size:24px; color:#7C88A3; }
+.chip .v { font-family:'Space Grotesk', Arial, sans-serif; font-size:44px; font-weight:700; line-height:1.1; }
+.phone .ghost { height:64px; box-sizing:border-box; border:2px dashed #28314F; border-radius:18px; padding:0 22px; display:flex; align-items:center; font-size:24px; color:#7C88A3; }
+.phone .btn { height:64px; box-sizing:border-box; border-radius:18px; background:#1F2742; display:flex; align-items:center; justify-content:center; font-family:'Space Grotesk', Arial, sans-serif; font-size:26px; font-weight:700; color:#EEF2F8; }
+.role { font-family:'JetBrains Mono', 'Courier New', monospace; font-size:26px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; }
+.phone-col .desc { font-size:26px; color:#AEB9CF; }
+
+/* rows with hairlines */
+.rows { display:flex; flex-direction:column; }
+.row { display:flex; align-items:center; gap:40px; padding:26px 0; border-top:2px solid #1F2742; }
+.row:last-child { border-bottom:2px solid #1F2742; }
+.row .name { font-family:'Space Grotesk', Arial, sans-serif; font-size:36px; font-weight:700; width:220px; flex:none; }
+.row .secs { font-family:'JetBrains Mono', 'Courier New', monospace; font-size:28px; font-weight:700; width:90px; flex:none; text-align:right; }
+.row .track { width:640px; flex:none; }
+.row .bar { height:20px; border-radius:10px; background:#3FE0FF; animation:grow 0.8s cubic-bezier(.2,.7,.2,1) both; transform-origin:left center; }
+.row .what { font-size:26px; color:#AEB9CF; flex:1; }
+@keyframes grow { from { transform:scaleX(0); } }
+
+/* TV clue board */
+.board { display:grid; grid-template-columns:repeat(4, 1fr); gap:18px; }
+.clue { border:2px solid #28314F; border-radius:20px; padding:22px 26px 26px; background:#141A2E; }
+.clue .who { font-size:24px; color:#7C88A3; margin-bottom:4px; }
+.clue .w { font-family:'Space Grotesk', Arial, sans-serif; font-size:44px; font-weight:700; letter-spacing:0.01em; }
+.clue.x { animation:dim 0.5s ease 1.1s both; }
+.clue.x .w { text-decoration:line-through; text-decoration-thickness:5px; text-decoration-color:#FF6F9C; }
+.clue .tagline { font-family:'JetBrains Mono', 'Courier New', monospace; font-size:24px; font-weight:700; margin-top:8px; }
+.clue.odd { border-color:#FF6F9C; }
+@keyframes dim { from { opacity:1; } to { opacity:0.42; } }
+
+/* rule lines */
+.rule { display:grid; grid-template-columns:560px 1fr; gap:64px; padding:32px 0; border-top:2px solid #1F2742; align-items:baseline; }
+.rule:last-child { border-bottom:2px solid #1F2742; }
+.rule h3 { margin:0; }
+.ex { font-family:'JetBrains Mono', 'Courier New', monospace; font-size:28px; }
+.ex .yes { color:#45E3A3; } .ex .no { color:#FF6F9C; }
+
+/* score ledger */
+.ledger { display:flex; gap:120px; }
+.ledger .col { flex:1; }
+.ledger .head { font-family:'JetBrains Mono', 'Courier New', monospace; font-size:26px; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; padding-bottom:20px; border-bottom:2px solid #28314F; }
+.line { display:flex; justify-content:space-between; align-items:baseline; gap:32px; padding:24px 0; border-bottom:2px solid #1F2742; }
+.line p { font-size:30px; }
+.line .pts { font-family:'JetBrains Mono', 'Courier New', monospace; font-size:36px; font-weight:700; white-space:nowrap; }
+.total { display:flex; justify-content:space-between; align-items:baseline; padding-top:28px; }
+.total .big { font-family:'Space Grotesk', Arial, sans-serif; font-size:88px; font-weight:700; line-height:1; }
+
+/* keys */
+.kbd { display:inline-block; font-family:'JetBrains Mono', 'Courier New', monospace; font-size:28px; font-weight:700; border:2px solid #28314F; border-bottom-width:5px; border-radius:12px; padding:4px 16px; min-width:36px; text-align:center; background:#141A2E; }
+.keyrow { display:flex; align-items:center; gap:24px; padding:18px 0; border-top:2px solid #1F2742; }
+.keyrow p { font-size:28px; color:#AEB9CF; }
+.num { font-family:'JetBrains Mono', 'Courier New', monospace; font-size:26px; font-weight:700; color:#3FE0FF; width:56px; flex:none; }
+
+.rise { animation:rise 0.6s cubic-bezier(.2,.7,.2,1) both; }
+.d1 { animation-delay:0.12s; } .d2 { animation-delay:0.24s; } .d3 { animation-delay:0.36s; } .d4 { animation-delay:0.48s; } .d5 { animation-delay:0.6s; }
+@keyframes rise { from { opacity:0; transform:translateY(20px); } }
+
+/* vote phone */
+.phone.tall { width:460px; height:780px; flex:none; gap:18px; padding:36px 30px; }
+.phone .label { font-family:'JetBrains Mono', 'Courier New', monospace; font-size:24px; color:#7C88A3; margin-top:6px; }
+.picks { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.pick { border:2px solid #28314F; border-radius:16px; padding:14px 18px; font-size:26px; font-weight:600; color:#AEB9CF; }
+.pick.on { border-color:#3FE0FF; background:#10303D; color:#3FE0FF; }
+.acc { border:2px solid #28314F; border-radius:16px; padding:16px 18px; font-size:24px; color:#AEB9CF; }
+.phone .lock { border-radius:18px; background:#3FE0FF; color:#0C1020; font-family:'Space Grotesk', Arial, sans-serif; font-size:28px; font-weight:700; text-align:center; padding:16px; }
+.split { display:flex; gap:112px; align-items:flex-start; }
+.point { padding:26px 0; border-top:2px solid #1F2742; }
+.point h3 { font-size:32px; margin-bottom:8px; }
+.point p { color:#AEB9CF; font-size:26px; }
+
+/* finale */
+.times { font-family:'Space Grotesk', Arial, sans-serif; font-size:360px; font-weight:700; line-height:0.8; color:#3FE0FF; letter-spacing:-0.04em; }
+.award { display:flex; justify-content:space-between; gap:32px; padding:16px 0; border-top:2px solid #1F2742; }
+.award p { font-size:26px; }
+
+/* tips */
+.tips { display:flex; gap:64px; }
+.tip { flex:1; border-top:3px solid #28314F; padding-top:28px; }
+.tip h3 { margin:16px 0 20px; }
+.tip p { color:#AEB9CF; font-size:26px; margin-bottom:16px; }
+
+/* ---- viewer ---- */
+html, body { margin:0; height:100%; background:#060912; overflow:hidden; }
+#stage { position:fixed; left:50%; top:50%; width:1920px; height:1080px; transform-origin:0 0; }
+#deck > section { position:absolute; left:0; top:0; width:1920px; height:1080px; margin:0; }
+#deck > section:not(.active) { display:none; }
+#deck aside { display:none; }
+.ui { position:fixed; right:24px; bottom:20px; display:flex; align-items:center; gap:6px; font:600 15px/1 'Inter', Arial, sans-serif; color:#AEB9CF; background:rgba(12,16,32,.82); border:1px solid #28314F; border-radius:999px; padding:6px; transition:opacity .4s; z-index:5; }
+.ui.idle { opacity:0; }
+.ui button, .ui a { all:unset; cursor:pointer; padding:9px 14px; border-radius:999px; color:#EEF2F8; }
+.ui button:hover, .ui a:hover, .ui button[aria-pressed="true"] { background:#1F2742; }
+.ui .count { font-family:'JetBrains Mono', monospace; padding:0 8px; min-width:64px; text-align:center; }
+.bar { position:fixed; left:0; top:0; height:4px; background:#3FE0FF; transition:width .35s ease; z-index:5; }
+#notes { position:fixed; left:24px; right:24px; bottom:80px; max-width:900px; margin:0 auto; background:rgba(12,16,32,.94); border:1px solid #28314F; border-radius:18px; padding:20px 24px; color:#DDE4F0; font:400 18px/1.5 'Inter', Arial, sans-serif; z-index:5; }
+#notes b { display:block; font:700 12px/1 'JetBrains Mono', monospace; letter-spacing:.12em; text-transform:uppercase; color:#3FE0FF; margin-bottom:10px; }
+@media (prefers-reduced-motion: reduce) { #deck * { animation:none !important; } }
+</style>
+</head>
+<body>
+<div class="bar" id="bar"></div>
+<div id="stage"><div id="deck">
+<section id="cover" data-transition="fade" style="justify-content:flex-start;">
+<p class="eyebrow">A silent party game · one TV, every phone</p>
+<h1>SIGNAL</h1>
+<h1><span class="noi">/</span> NOISE</h1>
+<p class="lede" style="margin-top:56px;">Everyone gets a secret word. A few people got the wrong one. Find them without saying a word.</p>
+<svg data-alt="decorative" width="1920" height="220" viewBox="0 0 1920 220" style="position:absolute; left:0; top:830px;"><path d="M0 110.0 L6 114.4 L12 118.8 L18 123.0 L24 126.9 L30 130.6 L36 134.0 L42 136.9 L48 139.4 L54 141.4 L60 142.8 L66 143.7 L72 144.0 L78 143.7 L84 142.9 L90 141.5 L96 139.6 L102 137.1 L108 134.2 L114 130.9 L120 127.3 L126 123.3 L132 119.1 L138 114.8 L144 110.4 L150 106.0 L156 101.6 L162 97.4 L168 93.4 L174 89.7 L180 86.3 L186 83.3 L192 80.8 L198 78.8 L204 77.3 L210 76.4 L216 76.0 L222 76.2 L228 77.0 L234 78.4 L240 80.2 L246 82.6 L252 85.5 L258 88.8 L264 92.4 L270 96.3 L276 100.5 L282 104.8 L288 109.2 L294 113.7 L300 118.0 L306 122.3 L312 126.3 L318 130.0 L324 133.4 L330 136.4 L336 139.0 L342 141.1 L348 142.6 L354 143.6 L360 144.0 L366 143.8 L372 143.1 L378 141.8 L384 139.9 L390 137.6 L396 134.8 L402 131.5 L408 127.9 L414 124.0 L420 119.9 L426 115.5 L432 111.1 L438 106.7 L444 102.3 L450 98.1 L456 94.1 L462 90.3 L468 86.8 L474 83.8 L480 81.2 L486 79.1 L492 77.5 L498 76.5 L504 76.0 L510 76.1 L516 76.8 L522 78.1 L528 79.9 L534 82.2 L540 85.0 L546 88.2 L552 91.8 L558 95.6 L564 99.8 L570 104.1 L576 108.5 L582 112.9 L588 117.3 L594 121.6 L600 125.6 L606 129.4 L612 132.9 L618 136.0 L624 138.6 L630 140.7 L636 142.4 L642 143.4 L648 144.0 L654 143.9 L660 143.2 L666 142.0 L672 140.3 L678 138.0 L684 135.3 L690 132.1 L696 128.6 L702 124.7 L708 120.6 L714 116.3 L720 111.9 L726 107.5 L732 103.1 L738 98.8 L744 94.7 L750 90.9 L756 87.4 L762 84.3 L768 81.6 L774 79.4 L780 77.8 L786 76.6 L792 76.1 L798 76.1 L804 76.7 L810 77.8 L816 79.5 L822 81.8 L828 84.5 L834 87.6 L840 91.1 L846 95.0 L852 99.1 L858 103.3 L864 107.7 L870 112.2 L876 116.6 L882 120.8 L888 124.9 L894 128.8 L900 132.3 L906 135.5 L912 138.2 L918 140.4 L924 142.1 L930 143.3 L936 143.9 L942 143.9 L948 143.4 L954 142.3 L960 140.6 L966 138.4 L972 135.8 L978 132.7 L984 129.2 L990 125.4 L996 121.3 L1002 117.0 L1008 112.7 L1014 108.2 L1020 103.8 L1026 99.5 L1032 95.4 L1038 91.5 L1044 88.0 L1050 84.8 L1056 82.0 L1062 79.8 L1068 78.0 L1074 76.8 L1080 76.1 L1086 76.0 L1092 76.5 L1098 77.6 L1104 79.2 L1110 81.3 L1116 84.0 L1122 87.0 L1128 90.5 L1134 94.3 L1140 98.3 L1146 102.6 L1152 107.0 L1158 111.4 L1164 115.8 L1170 120.1 L1176 124.3 L1182 128.1 L1188 131.7 L1194 134.9 L1200 137.7 L1206 140.1 L1212 141.9 L1218 143.1 L1224 143.8 L1230 144.0 L1236 143.5 L1242 108.2" fill="none" stroke="#3FE0FF" stroke-width="4" stroke-linejoin="round"/><path d="M1242 108.2 L1248 116.1 L1254 104.7 L1260 99.6 L1266 120.6 L1272 111.9 L1278 98.7 L1284 129.2 L1290 131.7 L1296 114.0 L1302 128.8 L1308 124.9 L1314 147.0 L1320 78.2 L1326 93.7 L1332 138.0 L1338 137.5 L1344 46.4 L1350 136.8 L1356 105.3 L1362 173.1 L1368 156.1 L1374 53.5 L1380 111.9 L1386 172.3 L1392 137.3 L1398 130.3 L1404 120.6 L1410 164.7 L1416 162.0 L1422 94.5 L1428 91.1 L1434 146.2 L1440 93.3 L1446 78.4 L1452 93.4 L1458 104.8 L1464 97.0 L1470 133.3 L1476 112.5 L1482 117.4 L1488 118.2 L1494 105.2 L1500 141.6" fill="none" stroke="#FF5D8F" stroke-width="4" stroke-linejoin="round"/><path d="M1494 139.7 L1500 141.6 L1506 143.0 L1512 143.8 L1518 144.0 L1524 143.6 L1530 142.7 L1536 141.3 L1542 139.2 L1548 136.7 L1554 133.8 L1560 130.4 L1566 126.7 L1572 122.7 L1578 118.5 L1584 114.2 L1590 109.7 L1596 105.3 L1602 101.0 L1608 96.8 L1614 92.8 L1620 89.2 L1626 85.8 L1632 82.9 L1638 80.5 L1644 78.5 L1650 77.1 L1656 76.3 L1662 76.0 L1668 76.3 L1674 77.2 L1680 78.6 L1686 80.6 L1692 83.0 L1698 85.9 L1704 89.3 L1710 93.0 L1716 96.9 L1722 101.1 L1728 105.5 L1734 109.9 L1740 114.3 L1746 118.7 L1752 122.9 L1758 126.8 L1764 130.5 L1770 133.9 L1776 136.8 L1782 139.3 L1788 141.3 L1794 142.8 L1800 143.7 L1806 144.0 L1812 143.7 L1818 142.9 L1824 141.5 L1830 139.6 L1836 137.2 L1842 134.3 L1848 131.0 L1854 127.4 L1860 123.4 L1866 119.2 L1872 114.9 L1878 110.5 L1884 106.1 L1890 101.7 L1896 97.5 L1902 93.5 L1908 89.8 L1914 86.4 L1920 83.4" fill="none" stroke="#3FE0FF" stroke-width="4" stroke-linejoin="round"/></svg>
+<aside>Welcome to Signal / Noise. You play on your own phone, quietly, all at the same time. The TV shows the clues and the results. Nobody has to stand up or perform. Five rounds, about 17 minutes.</aside>
+</section>
+<section id="idea" class="alt">
+<p class="eyebrow">The whole game in one line</p>
+<h2>Write a one-word clue for your secret word. Then spot whose clue doesn’t fit.</h2>
+<div class="rows">
+<div class="row rise d1"><span class="num">01</span><p class="name" style="font-size:40px; width:440px;">Read your word</p><p class="soft">It shows only on your phone. Tap it to hide it from your neighbour.</p></div>
+<div class="row rise d2"><span class="num">02</span><p class="name" style="font-size:40px; width:440px;">Type one clue</p><p class="soft">One word that points at it, ideally one nobody else picks.</p></div>
+<div class="row rise d3"><span class="num">03</span><p class="name" style="font-size:40px; width:440px;">Vote for 2 suspects</p><p class="soft">Every clue lands on the TV, with names. Pick the two who seem off.</p></div>
+</div>
+<aside>That’s the loop: read, clue, vote. Five times. Everything else is who gets which word, and how points work.</aside>
+</section>
+<section id="roles">
+<p class="eyebrow">Three roles, dealt in secret every round</p>
+<h2 style="margin-bottom:48px;">Same screen. Different words.</h2>
+<div class="phones">
+<div class="phone-col rise d1"><div class="phone"><div class="chip"><p class="k">Your word</p><p class="v">AIRPORT</p></div><p class="ghost">Type your clue…</p><p class="btn">Lock in clue</p></div><p class="role sig">Signal · 11 of 14</p><p class="desc">The real word. You’re the majority.</p></div>
+<div class="phone-col rise d2"><div class="phone"><div class="chip"><p class="k">Your word</p><p class="v">TRAIN STATION</p></div><p class="ghost">Type your clue…</p><p class="btn">Lock in clue</p></div><p class="role noi">Decoy · 2 of 14</p><p class="desc">A close cousin of the real word.</p></div>
+<div class="phone-col rise d3"><div class="phone"><div class="chip"><p class="k">Travel &amp; Places</p><p class="v">? ? ?</p></div><p class="ghost">Type your clue…</p><p class="btn">Lock in clue</p></div><p class="role bli">Blind · 1 of 14</p><p class="desc">Only the category. Bluff and deduce.</p></div>
+</div>
+<aside>With 14 players: 11 Signals, 2 Decoys, 1 Blind. Under 10 players there’s 1 Decoy; under 5 there’s no Blind. Every phone looks the same, so peeking at a neighbour won’t out the Blind player. Roles rotate, so nearly everyone is an outlier once.</aside>
+</section>
+<section id="twist" class="statement">
+<p class="eyebrow">The twist</p>
+<h1 style="font-size:128px; line-height:1; max-width:1500px;">Decoys aren’t told they’re Decoys.</h1>
+<p style="font-size:36px; margin-top:56px; max-width:1300px;">You find out from the clues. Everyone wrote “runway” and you wrote “platform”? It might be you.</p>
+<aside>This is the heart of the game. A Decoy thinks they’re a normal player until the clues appear. Only the Blind knows for sure they’re an outlier. So everyone stares at the TV wondering if it’s them.</aside>
+</section>
+<section id="round" class="alt">
+<p class="eyebrow">One round · drawn to scale</p>
+<h2>Each round takes three minutes.</h2>
+<div class="rows">
+<div class="row"><p class="name">Peek</p><p class="secs">15s</p><div class="track"><div class="bar" style="width:160px;"></div></div><p class="what">Memorise your word.</p></div>
+<div class="row"><p class="name">Clue</p><p class="secs">45s</p><div class="track"><div class="bar" style="width:480px; animation-delay:0.1s;"></div></div><p class="what">Type one word. Lock it in.</p></div>
+<div class="row"><p class="name">Flip</p><p class="secs">20s</p><div class="track"><div class="bar" style="width:213px; animation-delay:0.2s;"></div></div><p class="what">Clues hit the TV. Twins cancel.</p></div>
+<div class="row"><p class="name">Vote</p><p class="secs">60s</p><div class="track"><div class="bar" style="width:640px; animation-delay:0.3s;"></div></div><p class="what">Pick 2 suspects. Maybe guess.</p></div>
+<div class="row"><p class="name">Reveal</p><p class="secs">40s</p><div class="track"><div class="bar" style="width:427px; background:#FF6F9C; animation-delay:0.4s;"></div></div><p class="what">Roles, words and points.</p></div>
+</div>
+<aside>The TV runs the clock, so nobody has to. If everyone locks in early, the phase skips ahead. Quiet table talk during voting is fine. The final round is shorter: 30 seconds for clues, 45 for voting.</aside>
+</section>
+<section id="clues">
+<p class="eyebrow">Writing your clue · your word is AIRPORT</p>
+<h2>One word, and ideally only yours.</h2>
+<div>
+<div class="rule"><div><h3>One word only</h3><p class="soft">No spaces. Hyphens are fine.</p></div><p class="ex"><span class="yes">✓ TAKEOFF</span>&nbsp;&nbsp;&nbsp;<span class="no">✗ BIG PLANE</span></p></div>
+<div class="rule"><div><h3>Not your own word</h3><p class="soft">Nothing that contains it, or hides inside it.</p></div><p class="ex"><span class="yes">✓ RUNWAY</span>&nbsp;&nbsp;&nbsp;<span class="no">✗ AIRPORTS</span>&nbsp;&nbsp;&nbsp;<span class="no">✗ AIR</span></p></div>
+<div class="rule"><div><h3>Not the obvious one</h3><p class="soft">If someone else writes it too, both clues cancel.</p></div><p class="ex"><span class="no">✗ PLANE, PLANE, PLANE</span></p></div>
+</div>
+<aside>The phone refuses clues that break the first two rules and shakes. The third rule is about points: a Signal whose clue survives gets 50. Be specific enough that other Signals recognise it, but not so obvious that three people write it. A too-obvious clue also hands the Blind player the answer.</aside>
+</section>
+<section id="cancel" class="alt">
+<p class="eyebrow">Flip · what the TV shows</p>
+<h2>Matching clues cancel each other out.</h2>
+<div class="board">
+<div class="clue x"><p class="who">Ana</p><p class="w">RUNWAY</p><p class="tagline noi">CANCELLED</p></div>
+<div class="clue"><p class="who">Ben</p><p class="w">PASSPORT</p></div>
+<div class="clue x"><p class="who">Cai</p><p class="w">RUNWAY</p><p class="tagline noi">CANCELLED</p></div>
+<div class="clue"><p class="who">Dee</p><p class="w">LUGGAGE</p></div>
+<div class="clue odd"><p class="who">Eli</p><p class="w">PLATFORM</p><p class="tagline noi">HMM…</p></div>
+<div class="clue x"><p class="who">Fay</p><p class="w">GATES</p><p class="tagline noi">CANCELLED</p></div>
+<div class="clue"><p class="who">Gus</p><p class="w">BOARDING</p></div>
+<div class="clue x"><p class="who">Hal</p><p class="w">GATE</p><p class="tagline noi">CANCELLED</p></div>
+</div>
+<div style="display:flex; gap:64px; margin-top:48px;">
+<p class="soft" style="flex:1;">Capitals and plurals don’t matter: <b class="mono" style="color:#EEF2F8;">GATE</b> and <b class="mono" style="color:#EEF2F8;">GATES</b> count as the same clue.</p>
+<p class="soft" style="flex:1;">Cancelled clues stay on screen, dimmed. They’re still evidence when you vote.</p>
+</div>
+<aside>Here the real word is AIRPORT. Eli wrote PLATFORM, which fits a train station better. Is Eli a Decoy? Or a Signal being clever? That’s the question everyone silently chews on during the vote.</aside>
+</section>
+<section id="vote">
+<div class="split">
+<div class="phone tall">
+<div class="chip"><p class="k">Your word</p><p class="v">AIRPORT</p></div>
+<p class="label">Pick 2 suspects</p>
+<div class="picks"><p class="pick">Ana</p><p class="pick">Ben</p><p class="pick">Cai</p><p class="pick on">Dee</p><p class="pick on">Eli</p><p class="pick">Fay</p><p class="pick">Gus</p><p class="pick">Hal</p></div>
+<p class="acc">Suspect it’s you? Guess the real word ▸</p>
+<div class="spacer"></div>
+<p class="lock">Lock in</p>
+</div>
+<div style="flex:1;">
+<p class="eyebrow">Vote · 60 seconds</p>
+<h2 style="margin-bottom:40px;">Pick two suspects. Guess the word if you dare.</h2>
+<div class="point rise d1"><h3>Tap two names</h3><p>Whose clue felt off? Change your mind freely until you lock in.</p></div>
+<div class="point rise d2"><h3>Think it’s you?</h3><p>Open the guess box and type the real word. Near-misses in spelling still count.</p></div>
+<div class="point rise d3"><h3>Nobody can tell</h3><p>Every phone has the same guess box, so opening it gives nothing away.</p></div>
+</div>
+</div>
+<aside>Votes are secret; the TV only shows how many people are done. Outliers vote too: a Decoy can catch the Blind player, and the Blind can catch both Decoys. A guess from a Signal is simply ignored, so there’s no harm in being paranoid.</aside>
+</section>
+<section id="scoring" class="alt">
+<p class="eyebrow">Scoring · per round</p>
+<h2>Points for subtle clues and sharp eyes.</h2>
+<div class="ledger">
+<div class="col">
+<p class="head sig">If you were a Signal</p>
+<div class="line"><p>Your clue wasn’t cancelled</p><p class="pts ok">+50</p></div>
+<div class="line"><p>Each suspect who really was an outlier</p><p class="pts ok">+100</p></div>
+<div class="line"><p class="mute">Guessing the word</p><p class="pts mute">—</p></div>
+<div class="total"><p class="soft">Best possible</p><p class="big">250</p></div>
+</div>
+<div class="col">
+<p class="head noi">If you were a Decoy or the Blind</p>
+<div class="line"><p>Each suspect who really was an outlier</p><p class="pts ok">+100</p></div>
+<div class="line"><p>Fewer than half the room voted for you</p><p class="pts ok">+100</p></div>
+<div class="line"><p>You guessed the real word</p><p class="pts ok">+150</p></div>
+<div class="total"><p class="soft">Best possible</p><p class="big">450</p></div>
+</div>
+</div>
+<aside>Signals score by writing clues nobody duplicates and by spotting outliers. Outliers score by staying hidden, spotting the other outliers, and cracking the real word. To earn the “stayed hidden” bonus you have to have submitted a clue. Being an outlier is the big-points round, which is why roles rotate fairly.</aside>
+</section>
+<section id="finale">
+<div class="split" style="align-items:center; flex:1;">
+<p class="times">×2</p>
+<div style="flex:1;">
+<p class="eyebrow">Round 5 · speed finale</p>
+<h2 style="margin-bottom:24px;">Every point counts double.</h2>
+<p class="lede" style="margin-bottom:48px;">Clues in 30 seconds, votes in 45. Nobody is out of it until the end.</p>
+<p class="eyebrow mute" style="margin-bottom:16px;">Then the podium, with awards</p>
+<div class="award"><p><b>Sharpest Eye</b></p><p class="soft">most outliers spotted</p></div>
+<div class="award"><p><b>Best Poker Face</b></p><p class="soft">least suspected outlier</p></div>
+<div class="award"><p><b>Mind Reader</b></p><p class="soft">cracked the word most</p></div>
+<div class="award"><p><b>Great Minds Think Alike</b></p><p class="soft">most clues cancelled</p></div>
+<div class="award"><p><b>Most Suspected</b></p><p class="soft">the room never trusted you</p></div>
+</div>
+</div>
+<aside>After round five the TV shows the podium, the top three, and these awards. Your phone shows your own rank and any award you won.</aside>
+</section>
+<section id="tips" class="alt">
+<p class="eyebrow">How to play well</p>
+<h2>A little strategy for each role.</h2>
+<div class="tips">
+<div class="tip"><p class="role sig">Signal</p><h3>Specific, not obvious.</h3><p>Write what only a real-word holder would think of, but not the first thing everyone reaches for.</p><p>Look for clues that fit a neighbouring idea.</p></div>
+<div class="tip"><p class="role noi">Decoy</p><h3>Something feel off? Trust it.</h3><p>If the clues fit your word oddly, you may be the Decoy. Guess the real word.</p><p>A slightly vague clue keeps you hidden.</p></div>
+<div class="tip"><p class="role bli">Blind</p><h3>Broad, then sharp.</h3><p>Write something that fits the whole category.</p><p>Then read every clue on the TV and work out the word. That guess is worth 150.</p></div>
+</div>
+<aside>Signals walk a line: too obvious and you get cancelled and help the Blind; too clever and you look like a Decoy. Decoys don’t know they’re Decoys, so the skill is noticing early. The Blind is the classic bluffer: survive, then deduce.</aside>
+</section>
+<section id="host">
+<p class="eyebrow">For the host</p>
+<h2>Set up in a minute. Then it runs itself.</h2>
+<div class="split" style="gap:96px;">
+<div style="flex:1;">
+<div class="keyrow"><span class="num">01</span><p>Open <b class="mono" style="color:#EEF2F8;">/tv</b> on the TV and click <b style="color:#EEF2F8;">Open the room</b>.</p></div>
+<div class="keyrow"><span class="num">02</span><p>Everyone scans the QR code and types a name.</p></div>
+<div class="keyrow"><span class="num">03</span><p>Press <span class="kbd">S</span> to start. Three players minimum.</p></div>
+<div class="keyrow" style="border-bottom:2px solid #1F2742;"><span class="num">04</span><p>Phones that lock or drop rejoin on their own.</p></div>
+</div>
+<div style="flex:1;">
+<div class="keyrow"><span class="kbd">N</span><p>Skip to the next phase (also → or Space)</p></div>
+<div class="keyrow"><span class="kbd">P</span><p>Pause or resume the timer</p></div>
+<div class="keyrow"><span class="kbd">E</span><p>End the game now</p></div>
+<div class="keyrow"><span class="kbd">M</span><p>Sound on or off</p></div>
+<div class="keyrow" style="border-bottom:2px solid #1F2742;"><span class="kbd">H</span><p>Hide or show the host buttons</p></div>
+</div>
+</div>
+<aside>Use a laptop connected to the TV, with Chrome. Refreshing the TV page resumes the same game. If a player’s battery dies, press N to move on; you can also remove a player from the lobby. If the office Wi-Fi blocks the broker, players can join over mobile data.</aside>
+</section>
+<section id="go" class="statement">
+<p class="eyebrow">Ready</p>
+<h1 style="font-size:150px; line-height:1;">Scan the code.<br>Pick a name.<br>Stay quiet.</h1>
+<aside>That’s it. Phones out, scan the QR code on the TV, and we’ll start in a moment.</aside>
+</section>
+</div></div>
+<div id="notes" hidden><b>Speaker notes</b><span id="notesText"></span></div>
+<nav class="ui" id="ui" aria-label="Slide controls">
+  <a href="/" title="Back to the game">Join game</a>
+  <button id="prev" title="Previous (←)" aria-label="Previous slide">‹</button>
+  <span class="count" id="count"></span>
+  <button id="next" title="Next (→ or Space)" aria-label="Next slide">›</button>
+  <button id="notesBtn" title="Speaker notes (N)" aria-pressed="false">Notes</button>
+  <button id="fsBtn" title="Full screen (F)">Full screen</button>
+</nav>
+<script>
+(() => {
+  const slides = [...document.querySelectorAll('#deck > section')];
+  const stage = document.getElementById('stage');
+  const ui = document.getElementById('ui');
+  const notes = document.getElementById('notes');
+  let i = 0;
+
+  function fit() {
+    const s = Math.min(innerWidth / 1920, innerHeight / 1080);
+    stage.style.transform = 'scale(' + s + ') translate(-50%, -50%)';
+  }
+  function show(n, push) {
+    i = Math.max(0, Math.min(slides.length - 1, n));
+    slides.forEach((el, k) => el.classList.toggle('active', k === i));
+    document.getElementById('count').textContent = (i + 1) + ' / ' + slides.length;
+    document.getElementById('bar').style.width = ((i + 1) / slides.length * 100) + '%';
+    const aside = slides[i].querySelector('aside');
+    document.getElementById('notesText').textContent = aside ? aside.textContent : '';
+    if (push !== false) history.replaceState(null, '', '#' + (i + 1));
+  }
+  const next = () => show(i + 1);
+  const prev = () => show(i - 1);
+  function toggleNotes() {
+    notes.hidden = !notes.hidden;
+    document.getElementById('notesBtn').setAttribute('aria-pressed', String(!notes.hidden));
+  }
+  function fullscreen() {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen();
+  }
+
+  document.getElementById('next').onclick = next;
+  document.getElementById('prev').onclick = prev;
+  document.getElementById('notesBtn').onclick = toggleNotes;
+  document.getElementById('fsBtn').onclick = fullscreen;
+  stage.addEventListener('click', (e) => (e.clientX > innerWidth / 3 ? next() : prev()));
+
+  addEventListener('keydown', (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const k = e.key;
+    if (k === 'ArrowRight' || k === ' ' || k === 'PageDown' || k === 'Enter') { e.preventDefault(); next(); }
+    else if (k === 'ArrowLeft' || k === 'PageUp' || k === 'Backspace') { e.preventDefault(); prev(); }
+    else if (k === 'Home') show(0);
+    else if (k === 'End') show(slides.length - 1);
+    else if (k === 'n' || k === 'N') toggleNotes();
+    else if (k === 'f' || k === 'F') fullscreen();
+  });
+
+  let x0 = null;
+  addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+  addEventListener('touchend', (e) => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0;
+    if (Math.abs(dx) > 50) (dx < 0 ? next : prev)();
+    x0 = null;
+  });
+
+  let idle;
+  function wake() { ui.classList.remove('idle'); clearTimeout(idle); idle = setTimeout(() => ui.classList.add('idle'), 2500); }
+  addEventListener('mousemove', wake);
+  addEventListener('keydown', wake);
+  addEventListener('touchstart', wake, { passive: true });
+
+  addEventListener('resize', fit);
+  addEventListener('hashchange', () => show((parseInt(location.hash.slice(1), 10) || 1) - 1, false));
+  fit();
+  show((parseInt(location.hash.slice(1), 10) || 1) - 1, false);
+  wake();
+})();
+</script>
+</body>
+</html>

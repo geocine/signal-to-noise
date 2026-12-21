@@ -5,7 +5,8 @@
   "description": "SIGNAL / NOISE: a quiet TV + phone party game for 6-20 players",
   "scripts": {
     "dev": "node dev-server.js",
-    "rehearse": "node rehearse.js 13"
+    "rehearse": "node rehearse.js 13",
+    "build:how": "node build-how.js"
   },
   "dependencies": {
     "mqtt": "^5.18.0",

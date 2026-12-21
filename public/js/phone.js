@@ -323,6 +323,7 @@
         <p>Look at the TV. The game starts when the host is ready.</p>
         <div class="names">${(s.names || []).map((n) => `<span>${esc(n)}</span>`).join('')}</div>
         <button class="link" id="renameBtn" type="button">Change my name</button>
+        <a class="link" href="/how" target="_blank" rel="noopener">How to play</a>
         <form id="renameForm" class="rename" hidden><input id="renameIn" maxlength="16" value="${esc(s.me.name)}"><button class="btn small">Save</button></form>
       </div>`,
 

@@ -447,6 +447,7 @@
     if ((e.target.closest && e.target.closest('input, textarea')) || e.metaKey || e.ctrlKey || e.altKey) return;
     const k = e.key.toLowerCase();
     const map = { s: 'start', n: 'next', arrowright: 'next', ' ': 'next', p: 'pause', e: 'end', m: 'sound' };
+    if (k === '?' || k === '/') { window.open('/how', '_blank', 'noopener'); return; }
     if (k === 'h') { $('#hostbar').classList.toggle('hidden'); return; }
     if (map[k]) {
       e.preventDefault();

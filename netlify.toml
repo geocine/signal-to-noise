@@ -8,6 +8,11 @@
   to = "/tv.html"
   status = 200
 
+[[redirects]]
+  from = "/how"
+  to = "/how.html"
+  status = 200
+
 [[headers]]
   for = "/*"
   [headers.values]

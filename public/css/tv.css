@@ -252,8 +252,9 @@ kbd {
 }
 .hostbar:hover { opacity: 1; }
 .hostbar.hidden { display: none; }
-.hostbar button { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 0.5vw; padding: 0.4em 0.9em; }
-.hostbar button:hover { border-color: var(--signal); }
+.hostbar button, .hostbar .hb-link { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 0.5vw; padding: 0.4em 0.9em; }
+.hostbar button:hover, .hostbar .hb-link:hover { border-color: var(--signal); }
+.hostbar .hb-link { text-decoration: none; font: inherit; cursor: pointer; }
 .hostbar .net { padding: 0 0.6em; color: var(--muted); }
 .hostbar .net.bad { color: var(--noise); }
 .toast {
