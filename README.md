@@ -1,6 +1,6 @@
 # SIGNAL / NOISE
 
-A quiet 15–20 minute party game for 6–20 players (made for 14). The TV shows the shared
+A quiet 15–20 minute party game for 3–24 players. The TV shows the shared
 screen; everyone plays silently on their own phone at the same time.
 
 Each round most players get the **real word**, two get a close **decoy** (without being told),
