@@ -99,3 +99,7 @@ p { margin:0; font-size:28px; line-height:1.45; }
 .tip { flex:1; border-top:3px solid #28314F; padding-top:28px; }
 .tip h3 { margin:16px 0 20px; }
 .tip p { color:#AEB9CF; font-size:26px; margin-bottom:16px; }
+.tip p.sig { color:#3FE0FF; } .tip p.noi { color:#FF6F9C; } .tip p.ok { color:#45E3A3; } .tip p.bli { color:#FFC54D; }
+.tips.big .tip { padding-top:36px; }
+.tips.big h3 { font-size:52px; margin:20px 0 24px; }
+.tips.big p:not(.role) { font-size:30px; }
