@@ -1,0 +1,14 @@
+# Static site: no build step. Everything the game needs is in public/.
+[build]
+  publish = "public"
+  command = ""
+
+[[redirects]]
+  from = "/tv"
+  to = "/tv.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"

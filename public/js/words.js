@@ -1,0 +1,48 @@
+// Word pairs: "real" goes to the Signals, "decoy" to the Decoys, the Blind only sees "category".
+// aliases = other spellings/synonyms of the REAL word accepted for the reverse-guess bonus.
+(function (root) {
+  const PAIRS = [
+    { category: 'Cozy Things', real: 'FIREPLACE', decoy: 'CAMPFIRE', aliases: ['hearth'] },
+    { category: 'Breakfast', real: 'PANCAKE', decoy: 'WAFFLE', aliases: ['flapjack', 'hotcake'] },
+    { category: 'Drinks', real: 'COFFEE', decoy: 'TEA', aliases: ['espresso'] },
+    { category: 'Places', real: 'AIRPORT', decoy: 'TRAIN STATION', aliases: ['airfield'] },
+    { category: 'Rainy Day Gear', real: 'UMBRELLA', decoy: 'RAINCOAT', aliases: ['brolly'] },
+    { category: 'Tech', real: 'EARBUDS', decoy: 'HEADPHONES', aliases: ['earphones', 'airpods'] },
+    { category: 'Communication', real: 'EMAIL', decoy: 'TEXT MESSAGE', aliases: ['e-mail'] },
+    { category: 'Vacation', real: 'HOTEL', decoy: 'CRUISE SHIP', aliases: ['inn'] },
+    { category: 'Gifts', real: 'GIFT WRAP', decoy: 'GIFT BAG', aliases: ['wrapping paper', 'giftwrap'] },
+    { category: 'Food', real: 'SUSHI', decoy: 'RAMEN', aliases: [] },
+    { category: 'Holiday Decor', real: 'CHRISTMAS TREE', decoy: 'WREATH', aliases: ['xmas tree'] },
+    { category: 'Winter Fun', real: 'SNOWMAN', decoy: 'SNOW ANGEL', aliases: [] },
+    { category: 'Holiday Characters', real: 'SANTA CLAUS', decoy: 'ELF', aliases: ['santa', 'father christmas'] },
+    { category: 'Holiday Drinks', real: 'HOT CHOCOLATE', decoy: 'EGGNOG', aliases: ['hot cocoa', 'cocoa'] },
+    { category: 'Holiday Treats', real: 'CANDY CANE', decoy: 'GINGERBREAD', aliases: [] },
+    { category: 'Night Out', real: 'KARAOKE', decoy: 'CONCERT', aliases: [] },
+    { category: 'Places', real: 'CINEMA', decoy: 'DRIVE-IN', aliases: ['movie theater', 'movie theatre'] },
+    { category: 'Food', real: 'PIZZA', decoy: 'BURGER', aliases: [] },
+    { category: 'Appointments', real: 'DENTIST', decoy: 'DOCTOR', aliases: [] },
+    { category: 'Getting Around', real: 'BICYCLE', decoy: 'SCOOTER', aliases: ['bike'] },
+    { category: 'Places', real: 'LIBRARY', decoy: 'BOOKSTORE', aliases: [] },
+    { category: 'Instruments', real: 'GUITAR', decoy: 'UKULELE', aliases: [] },
+    { category: 'Instruments', real: 'PIANO', decoy: 'ACCORDION', aliases: [] },
+    { category: 'Gadgets', real: 'TELESCOPE', decoy: 'BINOCULARS', aliases: [] },
+    { category: 'Events', real: 'WEDDING', decoy: 'BIRTHDAY PARTY', aliases: [] },
+    { category: 'Places', real: 'OFFICE', decoy: 'CLASSROOM', aliases: ['workplace'] },
+    { category: 'Tech', real: 'LAPTOP', decoy: 'TABLET', aliases: ['notebook'] },
+    { category: 'Buildings', real: 'ELEVATOR', decoy: 'ESCALATOR', aliases: ['lift'] },
+    { category: 'Monsters', real: 'VAMPIRE', decoy: 'ZOMBIE', aliases: [] },
+    { category: 'Cold Animals', real: 'PENGUIN', decoy: 'POLAR BEAR', aliases: [] },
+    { category: 'Celebrations', real: 'FIREWORKS', decoy: 'SPARKLERS', aliases: ['firework'] },
+    { category: 'Summer Spots', real: 'BEACH', decoy: 'SWIMMING POOL', aliases: [] },
+    { category: 'Travel', real: 'PASSPORT', decoy: 'BOARDING PASS', aliases: [] },
+    { category: 'Bathroom', real: 'TOOTHBRUSH', decoy: 'HAIRBRUSH', aliases: [] },
+    { category: 'Kitchen', real: 'MICROWAVE', decoy: 'OVEN', aliases: [] },
+    { category: 'Cozy Clothes', real: 'PAJAMAS', decoy: 'BATHROBE', aliases: ['pyjamas', 'pjs'] },
+    { category: 'Holiday Plants', real: 'MISTLETOE', decoy: 'HOLLY', aliases: [] },
+    { category: 'Winter Sports', real: 'ICE SKATING', decoy: 'SKIING', aliases: ['skating'] },
+    { category: 'Holiday Food', real: 'ROAST TURKEY', decoy: 'HAM', aliases: ['turkey'] },
+    { category: 'Party Games', real: 'CHARADES', decoy: 'PICTIONARY', aliases: [] },
+  ];
+  if (typeof module === 'object' && module.exports) module.exports = PAIRS;
+  else root.SN_PAIRS = PAIRS;
+})(typeof self !== 'undefined' ? self : this);

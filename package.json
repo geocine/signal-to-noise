@@ -1,0 +1,14 @@
+{
+  "name": "signal-noise",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SIGNAL / NOISE: a quiet TV + phone party game for 6-20 players",
+  "scripts": {
+    "dev": "node dev-server.js",
+    "rehearse": "node rehearse.js 13"
+  },
+  "dependencies": {
+    "mqtt": "^5.18.0",
+    "qrcode-generator": "^2.0.4"
+  }
+}
