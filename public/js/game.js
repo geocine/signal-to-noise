@@ -12,8 +12,8 @@
   const MIN_PLAYERS = 3;
   const MAX_PLAYERS = 24;
   const OFFLINE_MS = 13000; // no ping for this long = offline
-  const DUR = { intro: 25, peek: 15, clue: 45, flip: 20, vote: 60, reveal: 40 };
-  const FINAL_DUR = { clue: 30, vote: 45 };
+  const MAX_IMPOSTERS = 3;
+  const AUTO_MS = 1500; // pause after the last clue/vote lands before moving on, so the TV can show it
   const PTS = { unique: 50, spot: 100, stealth: 100, guess: 150 };
   const ROUND_PHASES = ['peek', 'clue', 'flip', 'vote', 'reveal'];
 
@@ -107,7 +107,10 @@
       return lev(k, g) <= tol;
     });
   }
-  function validateClue(text, word) {
+  // word = the real word. strict = the player knows it (Signals): also block clues that contain it
+  // or hide inside it. Imposters get only the exact-word check, so a rejection can't be used
+  // to probe for pieces of the secret word.
+  function validateClue(text, word, strict) {
     const t = String(text == null ? '' : text).trim();
     if (!t) return 'Type a clue first.';
     if (/\s/.test(t)) return 'One word only, no spaces.';
@@ -115,7 +118,9 @@
     if (!/^[\p{L}\p{N}'’-]+$/u.test(t)) return 'Letters and numbers only.';
     const c = fold(t);
     if (!c) return 'Letters and numbers only.';
-    if (word) {
+    if (word && !strict) {
+      if (dupKey(word) === dupKey(t) || root(word) === root(t)) return "That's the secret word. Try another.";
+    } else if (word) {
       const parts = [fold(word)].concat(String(word).split(/[\s-]+/).map(fold)).filter((p) => p.length >= 3);
       for (const p of parts) {
         if (c.includes(p) || (c.length >= 3 && p.includes(c))) return 'Too close to your word. Try another.';
@@ -123,24 +128,25 @@
     }
     return null;
   }
+  // 3-5 players: 1 imposter, 6-9: 2, 10+: 3.
+  function imposterCount(n) {
+    return Math.min(MAX_IMPOSTERS, n >= 10 ? 3 : n >= 6 ? 2 : 1);
+  }
   function cleanName(n) {
     return String(n == null ? '' : n).replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim().slice(0, 16);
   }
-  const freshStats = () => ({ rounds: 0, outlier: 0, blind: 0, spots: 0, cancelled: 0, guessesRight: 0, against: 0, hideSum: 0, hideN: 0 });
+  const freshStats = () => ({ rounds: 0, imposter: 0, spots: 0, cancelled: 0, guessesRight: 0, against: 0, hideSum: 0, hideN: 0 });
 
   // ---------- engine ----------
   class Game {
     constructor(opts) {
       opts = opts || {};
-      this.scale = opts.timeScale > 0 ? opts.timeScale : 1;
       this.onChange = opts.onChange || function () {};
       this.room = opts.room || roomCode();
       this.players = {}; // public id -> player
       this.seq = 0;
       this.phase = 'lobby';
-      this.endsAt = 0;
-      this.dur = 0;
-      this.pausedLeft = 0;
+      this.autoAt = 0; // when everyone is done: move on at this time
       this.round = 0;
       this.cur = null;
       this.deck = [];
@@ -152,11 +158,14 @@
     // ----- persistence (TV refresh keeps the game) -----
     toJSON() {
       const o = {};
-      for (const k of ['room', 'players', 'seq', 'phase', 'endsAt', 'dur', 'pausedLeft', 'round', 'cur', 'deck', 'used', 'podium', 'kicked']) o[k] = this[k];
+      for (const k of ['room', 'players', 'seq', 'phase', 'autoAt', 'round', 'cur', 'deck', 'used', 'podium', 'kicked']) o[k] = this[k];
       return o;
     }
     load(o) {
       Object.assign(this, o);
+      // Saves from older versions: timer fields and Decoy/Blind roles.
+      for (const k of ['endsAt', 'dur', 'pausedLeft']) delete this[k];
+      if (this.cur && Object.values(this.cur.roles || {}).some((r) => r === 'decoy' || r === 'blind')) this.toLobby();
       // Grace period: treat everyone as present until their pings would have resumed.
       for (const p of Object.values(this.players)) p.lastSeen = this.now();
       return this;
@@ -242,8 +251,6 @@
           if (this.phase === 'lobby') return this.start();
           if (this.phase === 'podium') return this.toLobby();
           return this.advance();
-        case 'pause':
-          return this.togglePause();
         case 'end':
           if (this.phase !== 'lobby' && this.phase !== 'podium') this.finish();
           return;
@@ -258,8 +265,7 @@
       this.phase = 'lobby';
       this.cur = null;
       this.round = 0;
-      this.endsAt = 0;
-      this.pausedLeft = 0;
+      this.autoAt = 0;
       this.podium = null;
       this.changed();
     }
@@ -276,28 +282,13 @@
       this.round = 0;
       this.cur = null;
       this.podium = null;
-      this.setPhase('intro', DUR.intro);
+      this.setPhase('intro');
     }
 
-    setPhase(phase, secs) {
+    // No timers: phases change when the host presses Next, or (clue, vote) once everyone online is done.
+    setPhase(phase) {
       this.phase = phase;
-      this.pausedLeft = 0;
-      this.dur = secs ? secs * 1000 * this.scale : 0;
-      this.endsAt = secs ? this.now() + this.dur : 0;
-      this.changed();
-    }
-    phaseSecs(phase) {
-      return (this.cur && this.cur.final && FINAL_DUR[phase]) || DUR[phase];
-    }
-
-    togglePause() {
-      if (this.pausedLeft) {
-        this.endsAt = this.now() + this.pausedLeft;
-        this.pausedLeft = 0;
-      } else if (this.endsAt) {
-        this.pausedLeft = Math.max(1000, this.endsAt - this.now());
-        this.endsAt = 0;
-      }
+      this.autoAt = 0;
       this.changed();
     }
 
@@ -310,15 +301,15 @@
         if (p._on !== on) { p._on = on; flips = true; }
       }
       if (flips) { this.checkAllDone(); this.changed(); }
-      if (this.endsAt && this.now() >= this.endsAt) this.advance();
+      if (this.autoAt && this.now() >= this.autoAt) this.advance();
     }
 
     advance() {
       switch (this.phase) {
         case 'intro': return this.startRound(1);
-        case 'peek': return this.setPhase('clue', this.phaseSecs('clue'));
+        case 'peek': return this.setPhase('clue');
         case 'clue': return this.enterFlip();
-        case 'flip': return this.setPhase('vote', this.phaseSecs('vote'));
+        case 'flip': return this.setPhase('vote');
         case 'vote': return this.enterReveal();
         case 'reveal': return this.round < ROUNDS ? this.startRound(this.round + 1) : this.finish();
       }
@@ -327,48 +318,40 @@
     startRound(n) {
       const ids = this.list().filter((p) => this.online(p)).map((p) => p.id);
       if (ids.length < MIN_PLAYERS) {
-        // Not enough phones right now (Wi-Fi blip?): hold this screen and try again shortly.
-        this.endsAt = this.now() + 3000;
-        this.changed();
-        return;
+        // Not enough phones right now (Wi-Fi blip?): stay on this screen; the host presses Next again.
+        return { error: `Need at least ${MIN_PLAYERS} players online (have ${ids.length}).` };
       }
       const pair = this.deck[n - 1];
-      const nDecoy = ids.length >= 10 ? 2 : 1;
-      const nBlind = ids.length >= 5 ? 1 : 0;
+      const nImp = imposterCount(ids.length);
       const st = (id) => this.players[id].stats;
-      // fair rotation: random order, then fewest times as an outlier first (sort is stable)
-      const outliers = shuffle(ids.slice()).sort((a, b) => st(a).outlier - st(b).outlier).slice(0, nDecoy + nBlind);
-      const blinds = shuffle(outliers.slice()).sort((a, b) => st(a).blind - st(b).blind).slice(0, nBlind);
+      // fair rotation: random order, then fewest times as an imposter first (sort is stable)
+      const imps = shuffle(ids.slice()).sort((a, b) => st(a).imposter - st(b).imposter).slice(0, nImp);
       const roles = {};
       const names = {};
       for (const id of ids) {
-        roles[id] = blinds.includes(id) ? 'blind' : outliers.includes(id) ? 'decoy' : 'signal';
+        roles[id] = imps.includes(id) ? 'imposter' : 'signal';
         names[id] = this.players[id].name;
         st(id).rounds++;
-        if (roles[id] !== 'signal') st(id).outlier++;
-        if (roles[id] === 'blind') st(id).blind++;
+        if (roles[id] === 'imposter') st(id).imposter++;
       }
       this.round = n;
       this.cur = {
         n, final: n === ROUNDS, mult: n === ROUNDS ? 2 : 1, pair, ids, names, roles,
-        picks: Math.min(2, nDecoy + nBlind),
+        picks: nImp,
         clues: {}, cancelled: {}, votes: {}, guesses: {}, locked: {}, results: null,
       };
-      this.setPhase('peek', DUR.peek);
+      this.setPhase('peek');
     }
 
     wordFor(id) {
-      const r = this.cur && this.cur.roles[id];
-      if (r === 'signal') return this.cur.pair.real;
-      if (r === 'decoy') return this.cur.pair.decoy;
-      return null;
+      return this.cur && this.cur.roles[id] === 'signal' ? this.cur.pair.real : null;
     }
 
     submitClue(id, text) {
       const c = this.cur;
       if (this.phase !== 'clue' || !c || !c.ids.includes(id)) return { error: 'Clue time is over.' };
       if (c.clues[id]) return { ok: true };
-      const err = validateClue(text, this.wordFor(id));
+      const err = validateClue(text, c.pair.real, c.roles[id] === 'signal');
       if (err) return { error: err };
       c.clues[id] = String(text).trim();
       this.checkAllDone();
@@ -396,16 +379,16 @@
       return this.cur ? this.cur.ids.filter((id) => this.online(this.players[id])) : [];
     }
 
-    // Everyone online is done: cut the timer short.
+    // Everyone online is done: move on by itself after a short beat.
     checkAllDone() {
       const c = this.cur;
-      if (!c || !this.endsAt) return;
+      if (!c || this.autoAt) return;
       const act = this.activeIds();
       if (!act.length) return;
       let done = false;
       if (this.phase === 'clue') done = act.every((id) => c.clues[id]);
       else if (this.phase === 'vote') done = act.every((id) => c.locked[id]);
-      if (done) this.endsAt = Math.min(this.endsAt, this.now() + 1500);
+      if (done) this.autoAt = this.now() + AUTO_MS;
     }
 
     enterFlip() {
@@ -416,12 +399,12 @@
           if (sameClue(list[i][1], list[j][1])) c.cancelled[list[i][0]] = c.cancelled[list[j][0]] = true;
         }
       }
-      this.setPhase('flip', DUR.flip);
+      this.setPhase('flip');
     }
 
     enterReveal() {
       this.score();
-      this.setPhase('reveal', DUR.reveal);
+      this.setPhase('reveal');
     }
 
     score() {
@@ -440,7 +423,7 @@
         for (const t of correct) items.push([`Spotted ${c.names[t]}`, PTS.spot]);
         let guessed = false;
         let stealth = false;
-        if (role !== 'signal') {
+        if (role === 'imposter') {
           if (clue && against[id] < (k - 1) / 2) { stealth = true; items.push(['Stayed hidden', PTS.stealth]); }
           if (c.guesses[id] && guessMatches(c.guesses[id], c.pair)) { guessed = true; items.push(['Cracked the real word', PTS.guess]); }
         }
@@ -455,7 +438,7 @@
           s.cancelled += c.cancelled[id] ? 1 : 0;
           s.guessesRight += guessed ? 1 : 0;
           s.against += against[id];
-          if (role !== 'signal') { s.hideSum += k > 1 ? against[id] / (k - 1) : 0; s.hideN++; }
+          if (role === 'imposter') { s.hideSum += k > 1 ? against[id] / (k - 1) : 0; s.hideN++; }
         }
       }
       c.results = results;
@@ -463,7 +446,7 @@
 
     finish() {
       this.podium = { awards: this.awards() };
-      this.setPhase('podium', 0);
+      this.setPhase('podium');
     }
 
     ranking() {
@@ -484,7 +467,7 @@
         const win = vals.filter((x) => x.v === target).slice(0, 2);
         out.push({ key, title, ids: win.map((x) => x.p.id), names: win.map((x) => x.p.name), detail: fmt(target) });
       };
-      best('eye', 'Sharpest Eye', (p) => p.stats.spots, (v) => `spotted ${v} outlier${v === 1 ? '' : 's'}`);
+      best('eye', 'Sharpest Eye', (p) => p.stats.spots, (v) => `spotted ${v} imposter${v === 1 ? '' : 's'}`);
       best('poker', 'Best Poker Face', (p) => p.stats.hideSum / p.stats.hideN,
         (v) => (v === 0 ? 'nobody suspected them, ever' : `only ${Math.round(v * 100)}% of the room suspected them`), { filter: (p) => p.stats.hideN > 0, min: true });
       best('mind', 'Mind Reader', (p) => p.stats.guessesRight, (v) => `cracked the real word ${v}×`);
@@ -496,8 +479,7 @@
     // ----- views -----
     base() {
       return {
-        now: this.now(), room: this.room, phase: this.phase, endsAt: this.endsAt, dur: this.dur,
-        pausedLeft: this.pausedLeft, round: this.round, rounds: ROUNDS, final: !!(this.cur && this.cur.final),
+        now: this.now(), room: this.room, phase: this.phase, round: this.round, rounds: ROUNDS, final: !!(this.cur && this.cur.final),
       };
     }
 
@@ -518,11 +500,11 @@
           if (ph === 'flip' || ph === 'vote' || ph === 'reveal') { s.clue = c.clues[id] || null; s.cancelled = !!c.cancelled[id]; }
           if (ph === 'reveal') {
             const r = c.results[id];
-            Object.assign(s, { role: r.role, against: r.against, guessed: r.guessed, stealth: r.stealth, delta: r.delta, guess: r.role !== 'signal' ? c.guesses[id] || '' : '' });
+            Object.assign(s, { role: r.role, against: r.against, guessed: r.guessed, stealth: r.stealth, delta: r.delta, guess: r.role === 'imposter' ? c.guesses[id] || '' : '' });
           }
           return s;
         });
-        if (ph === 'reveal') v.reveal = { real: c.pair.real, decoy: c.pair.decoy };
+        if (ph === 'reveal') v.reveal = { real: c.pair.real };
       }
       if (ph === 'podium') v.podium = this.podium;
       return v;
@@ -552,8 +534,8 @@
         if (ph === 'reveal') {
           const r = c.results[p.id];
           v.result = {
-            role, items: r.items, delta: r.delta, against: r.against, real: c.pair.real, decoy: c.pair.decoy,
-            outliers: c.ids.filter((id) => c.roles[id] !== 'signal').map((id) => ({ name: c.names[id], role: c.roles[id] })),
+            role, items: r.items, delta: r.delta, against: r.against, real: c.pair.real,
+            imposters: c.ids.filter((id) => c.roles[id] === 'imposter').map((id) => c.names[id]),
           };
         }
       }
@@ -564,5 +546,5 @@
     }
   }
 
-  return { Game, ROUNDS, MIN_PLAYERS, PTS, DUR, FINAL_DUR, validateClue, guessMatches, dupKey, sameClue, rid };
+  return { Game, ROUNDS, MIN_PLAYERS, MAX_IMPOSTERS, PTS, imposterCount, validateClue, guessMatches, dupKey, sameClue, rid };
 });

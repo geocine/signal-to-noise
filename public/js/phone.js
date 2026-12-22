@@ -20,7 +20,6 @@
   let secret = '';
   let client = null;
   let S = null; // latest private state
-  let offset = 0; // host clock - local clock
   let joined = false;
   let joining = false;
   let hostOnline = null;
@@ -68,14 +67,12 @@
     try { m = JSON.parse(String(buf)); } catch (e) { return; }
     if (topic === T.host(room)) {
       hostOnline = !!m.online;
-      if (m.now && !packet.retain) offset = m.now - Date.now();
       if (!hostOnline && joined) setBanner('The TV went offline. Hang tight…');
       else if (hostOnline) setBanner('');
       return;
     }
     switch (m.t) {
       case 'state':
-        if (!packet.retain && m.now) offset = m.now - Date.now();
         S = m;
         if (!joined) {
           joined = true;
@@ -261,16 +258,6 @@
     if (big) big.classList.toggle('masked', hidden);
   });
 
-  // timer
-  setInterval(() => {
-    const el = $('#ptimer');
-    if (!S || (!S.endsAt && !S.pausedLeft)) { el.textContent = ''; return; }
-    if (S.pausedLeft) { el.textContent = 'Paused'; el.classList.remove('urgent'); return; }
-    const sec = Math.max(0, Math.ceil((S.endsAt - (Date.now() + offset)) / 1000));
-    el.textContent = sec >= 60 ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}` : `${sec}s`;
-    el.classList.toggle('urgent', sec <= 5 && (S.phase === 'clue' || S.phase === 'vote'));
-  }, 250);
-
   // ---------- join screen ----------
   function mountJoin() {
     const scr = $('#screen');
@@ -305,8 +292,7 @@
   // ---------- game screens ----------
   const ROLE = {
     signal: { name: 'Signal', desc: 'You had the real word.' },
-    decoy: { name: 'Decoy', desc: 'You had the decoy word, and you didn\'t know it.' },
-    blind: { name: 'Blind', desc: 'You only had the category.' },
+    imposter: { name: 'Imposter', desc: 'You only had the category.' },
   };
 
   const waitNext = () => `
@@ -331,9 +317,9 @@
       <div class="msg">
         <h1>Get comfy</h1>
         <ol class="rules">
-          <li>You'll get a secret word. A few people get a <b>different, similar</b> word and won't know it.</li>
-          <li>Type <b>one</b> word as a clue. Matching clues cancel.</li>
-          <li>Vote for <b>2 suspects</b>. Doubting your word? Guess the real one.</li>
+          <li>You'll get a secret word. A few <b>imposters</b> only get the category.</li>
+          <li>Type <b>one</b> word as a clue, never the word itself. Matching clues cancel.</li>
+          <li>Vote for the imposters. Imposter? Guess the real word.</li>
         </ol>
       </div>`,
 
@@ -341,7 +327,7 @@
       <div class="peek">
         <div class="eyebrow">${esc(s.card.category)}</div>
         <div class="peek-word ${hidden ? 'masked' : ''}">${esc(s.card.word || '???')}</div>
-        <p class="peek-sub">${s.card.word ? 'Memorize it. Keep it to yourself.' : 'No word for you. Blend in and work it out.'}</p>
+        <p class="peek-sub">${s.card.word ? 'Memorize it. Keep it to yourself.' : 'You\'re an <b>imposter</b>. Blend in and work out the word.'}</p>
       </div>` : waitNext()),
 
     clue: (s) => {
@@ -355,7 +341,7 @@
       return `
         <form id="clueForm" class="stack shake-target" autocomplete="off">
           <h1>Your one-word clue</h1>
-          <p class="hint">Hint at your word without saying it. If someone types the same clue, both are cancelled.</p>
+          <p class="hint">${s.card.word ? 'Hint at your word without saying it.' : 'Fit the category and blend in.'} If someone types the same clue, both are cancelled.</p>
           <input id="clueIn" class="big-input" maxlength="20" placeholder="one word" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="send">
           <div id="clueErr" class="err"></div>
           <button id="clueBtn" class="btn">Lock in clue</button>
@@ -395,8 +381,8 @@
           <h1 class="row-between">Pick ${s.vote.max} suspect${s.vote.max === 1 ? '' : 's'} <span id="pickCount" class="count-pill"></span></h1>
           <div class="opts">${opts}</div>
           <details class="guess-box" id="guessBox">
-            <summary>Doubting your word? Guess the real one</summary>
-            <p class="hint">Only scores if you were off-signal. Costs nothing to try.</p>
+            <summary>${s.card.word ? 'Guess the word' : 'Guess the real word'}</summary>
+            <p class="hint">Only scores for imposters. Everyone has this box so it gives nothing away.</p>
             <input id="guessIn" maxlength="30" placeholder="the real word is…" autocapitalize="none" autocorrect="off" spellcheck="false">
           </details>
           <button id="voteBtn" class="btn">Lock in vote</button>
@@ -418,10 +404,10 @@
             <div class="role-name">${role.name}</div>
             <div class="role-desc">${role.desc}</div>
           </div>
-          <div class="pair"><span>Real <b>${esc(r.real)}</b></span><span>Decoy <b>${esc(r.decoy)}</b></span></div>
+          <div class="pair"><span>The word <b>${esc(r.real)}</b></span></div>
           <div class="delta-big">+${r.delta}</div>
           <ul class="items">${items}</ul>
-          <p class="hint center">Off-signal: ${r.outliers.map((o) => `<b>${esc(o.name)}</b> (${o.role})`).join(', ')}</p>
+          <p class="hint center">Imposter${r.imposters.length === 1 ? '' : 's'}: ${r.imposters.map((n) => `<b>${esc(n)}</b>`).join(', ')}</p>
           <div class="rank">#${s.me.rank} of ${s.me.of} · ${s.me.score} pts</div>
           <p class="hint center">${r.against} vote${r.against === 1 ? '' : 's'} landed on you</p>
         </div>`;

@@ -42,8 +42,6 @@ b { font-weight: 800; }
 .word-chip.has-word .wc-word { color: var(--signal); letter-spacing: 0.03em; }
 .word-chip.masked .wc-word { color: var(--muted); font-weight: 600; font-size: 0.95rem; }
 .top-right { text-align: right; }
-.ptimer { font-weight: 900; font-size: 1.5rem; font-variant-numeric: tabular-nums; min-width: 3.2ch; }
-.ptimer.urgent { color: var(--noise); }
 .round-tag { font-size: 0.75rem; color: var(--muted); font-weight: 700; white-space: nowrap; }
 .banner {
   margin: 10px 14px 0; padding: 10px 14px; border-radius: 12px; font-weight: 700; font-size: 0.95rem;
@@ -135,8 +133,7 @@ input:focus { border-color: var(--signal); }
 /* ---------- reveal ---------- */
 .role-card { text-align: center; padding: 18px; border-radius: 20px; border: 2px solid var(--rc); background: color-mix(in srgb, var(--rc) 10%, var(--panel)); animation: popin 0.5s cubic-bezier(.3, 1.5, .5, 1) both; }
 .role-signal { --rc: var(--signal); }
-.role-decoy { --rc: var(--noise); }
-.role-blind { --rc: var(--blind); }
+.role-imposter { --rc: var(--noise); }
 .role-name { font-size: 2.4rem; font-weight: 900; color: var(--rc); text-transform: uppercase; letter-spacing: 0.06em; }
 .role-desc { color: var(--muted); }
 .pair { display: flex; justify-content: center; gap: 16px; flex-wrap: wrap; color: var(--muted); font-size: 0.9rem; }

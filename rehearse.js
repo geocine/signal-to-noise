@@ -1,5 +1,6 @@
-// End-to-end rehearsal over the real MQTT broker: one host + N bot phones, fast timers.
-//   node rehearse.js [bots=13] [--scale=0.1] [--broker=hivemq]
+// End-to-end rehearsal over the real MQTT broker: one host + N bot phones.
+// There are no timers: the script plays the host and presses Next on the screens that wait for it.
+//   node rehearse.js [bots=13] [--hold=400] [--broker=hivemq]
 // Prints each round's words, roles, clues, votes and scores, then the podium.
 'use strict';
 const mqtt = require('mqtt');
@@ -9,7 +10,7 @@ const SNNet = require('./public/js/net.js');
 
 const args = process.argv.slice(2);
 const N = Number(args.find((a) => /^\d+$/.test(a))) || 13;
-const scale = Number((args.find((a) => a.startsWith('--scale=')) || '--scale=0.1').split('=')[1]);
+const hold = Number((args.find((a) => a.startsWith('--hold=')) || '--hold=400').split('=')[1]); // ms on each Next screen
 const brokerArg = (args.find((a) => a.startsWith('--broker=')) || '').split('=')[1];
 const broker = SNNet.broker(brokerArg ? `?broker=${brokerArg}` : '');
 const T = SNNet.topics;
@@ -19,7 +20,7 @@ const VOCAB = ['cozy', 'warm', 'morning', 'travel', 'loud', 'sweet', 'winter', '
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const game = new Game({ timeScale: scale });
+const game = new Game();
 const room = game.room;
 let errors = 0;
 const host = createHost({
@@ -70,7 +71,7 @@ function act(b, send) {
     b.acted[key] = true;
     setTimeout(() => {
       const opts = s.options.map((o) => o.id).sort(() => Math.random() - 0.5);
-      // blind bots and some others guess; a blind bot gets it right half the time
+      // imposter bots guess and get it right half the time; some Signals guess too
       let guess = '';
       if (!s.card.word) guess = Math.random() < 0.5 ? game.cur.pair.real.toLowerCase() : 'no idea';
       else if (Math.random() < 0.2) guess = s.card.word;
@@ -81,7 +82,7 @@ function act(b, send) {
 }
 
 (async () => {
-  console.log(`Room ${room} on ${broker.url}, ${N} bots, time scale ${scale}`);
+  console.log(`Room ${room} on ${broker.url}, ${N} bots`);
   await sleep(1500);
   for (let i = 0; i < N; i++) bots.push(makeBot(i));
   // wait until everyone has joined
@@ -91,17 +92,27 @@ function act(b, send) {
   if (r && r.error) { console.log('start failed:', r.error); process.exit(1); }
 
   let lastPhase = '';
+  let enteredAt = 0;
   const started = Date.now();
   while (game.phase !== 'podium' && Date.now() - started < 10 * 60000) {
+    // Clue and vote move on by themselves once every bot is in; everything else waits for the host.
+    // If a clue/vote phase stalls (lost message), skip it the way a host would.
+    const wait = ['clue', 'vote'].includes(game.phase) ? 20000 : hold;
+    if (game.phase === lastPhase && Date.now() - enteredAt > wait) {
+      if (wait > hold) { errors++; console.log(`  [host] ${game.phase} stalled, pressing Next`); }
+      enteredAt = Date.now();
+      host.command('next');
+    }
     if (game.phase !== lastPhase) {
       lastPhase = game.phase;
+      enteredAt = Date.now();
       const c = game.cur;
       if (game.phase === 'reveal') {
-        console.log(`\n== Round ${c.n}/${ROUNDS}${c.final ? ' (FINAL x2)' : ''}: ${c.pair.real} vs ${c.pair.decoy} [${c.pair.category}]`);
+        console.log(`\n== Round ${c.n}/${ROUNDS}${c.final ? ' (FINAL x2)' : ''}: ${c.pair.real} [${c.pair.category}], ${c.picks} imposter(s)`);
         for (const id of c.ids) {
           const res = c.results[id];
           const votes = (c.votes[id] || []).map((t) => c.names[t]).join('+') || '-';
-          console.log(`  ${c.names[id].padEnd(6)} ${res.role.padEnd(6)} clue=${String(c.clues[id] || '-').padEnd(10)}${c.cancelled[id] ? ' X' : '  '} votes=${votes.padEnd(10)} against=${res.against} ${c.guesses[id] ? `guess=${c.guesses[id]}${res.guessed ? '(OK)' : ''}` : ''} +${res.delta}`);
+          console.log(`  ${c.names[id].padEnd(6)} ${res.role.padEnd(8)} clue=${String(c.clues[id] || '-').padEnd(10)}${c.cancelled[id] ? ' X' : '  '} votes=${votes.padEnd(10)} against=${res.against} ${c.guesses[id] ? `guess=${c.guesses[id]}${res.guessed ? '(OK)' : ''}` : ''} +${res.delta}`);
         }
       } else if (game.phase === 'flip') {
         console.log(`  [flip] ${Object.keys(game.cur.clues).length}/${game.cur.ids.length} clues in after ${((Date.now() - started) / 1000).toFixed(1)}s`);

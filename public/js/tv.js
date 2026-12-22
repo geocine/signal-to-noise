@@ -6,7 +6,6 @@
   const PHASE = { lobby: 'Lobby', intro: 'How to play', peek: 'Word peek', clue: 'Clue drop', flip: 'Flip & cross-out', vote: 'Secret vote', reveal: 'Reveal', podium: 'Final results' };
   const params = new URLSearchParams(location.search);
   const brk = SNNet.broker(location.search);
-  const speed = Number(params.get('speed')) || 1; // ?speed=0.3 for quick tests
   const LS_ROOM = 'sn_tv_room';
   const gameKey = (room) => 'sn_tv_game_' + room;
 
@@ -44,7 +43,6 @@
       get on() { return on; },
       toggle() { on = !on; localStorage.setItem('sn_tv_mute', on ? '0' : '1'); return on; },
       pop: () => tone(620, 0.12, { type: 'triangle', vol: 0.16, slide: 380 }),
-      tick: (hi) => tone(hi ? 1320 : 980, 0.07, { type: 'square', vol: 0.05 }),
       flip: () => tone(1100, 0.06, { type: 'triangle', vol: 0.06, slide: -500 }),
       thud: () => { tone(150, 0.35, { type: 'sawtooth', vol: 0.12, slide: -100 }); tone(70, 0.45, { vol: 0.3 }); },
       whoosh: () => tone(260, 0.4, { vol: 0.07, slide: 600 }),
@@ -59,10 +57,10 @@
     if (room) {
       try {
         const raw = localStorage.getItem(gameKey(room));
-        if (raw) return new SNGame.Game({ timeScale: speed }).load(JSON.parse(raw));
+        if (raw) return new SNGame.Game().load(JSON.parse(raw));
       } catch (e) { /* corrupt save: start fresh */ }
     }
-    const g = new SNGame.Game({ timeScale: speed });
+    const g = new SNGame.Game();
     localStorage.setItem(LS_ROOM, g.room);
     return g;
   }
@@ -79,7 +77,7 @@
   });
 
   // Background tabs get their timers throttled to once a minute. A worker's timers are not,
-  // so it drives the game clock and keeps the room alive if the host switches tabs.
+  // so it drives the game loop and keeps the room alive if the host switches tabs.
   try {
     const src = 'setInterval(function(){postMessage(0)},250)';
     const worker = new Worker(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
@@ -182,8 +180,12 @@
     $('#roundLabel').innerHTML = inGame
       ? `Round ${v.round} / ${v.rounds}${v.final ? ' <span class="tag-final">Final · ×2</span>' : ''}`
       : v.phase === 'lobby' ? `Room <b>${esc(v.room)}</b>` : '';
-    $('#phaseLabel').textContent = PHASE[v.phase] || '';
+    const showCat = v.category && ['clue', 'flip', 'vote'].includes(v.phase);
+    const label = v.phase === 'vote' && v.picks ? `Find ${v.picks === 1 ? 'the imposter' : `${v.picks} imposters`}` : PHASE[v.phase] || '';
+    $('#phaseLabel').innerHTML = esc(label) + (showCat ? ` · <span class="hdr-cat">${esc(v.category)}</span>` : '');
     document.body.dataset.phase = v.phase;
+    const waiting = (v.phase === 'clue' || v.phase === 'vote') && v.seats;
+    $('#nextHint').innerHTML = waiting ? `<b>${v.seats.filter((s) => s.done).length}</b>/${v.seats.length}` : '';
   }
 
   function renderStage(v, entered) {
@@ -202,8 +204,6 @@
     bar.querySelector('[data-cmd=start]').hidden = !idle;
     bar.querySelector('[data-cmd=next]').hidden = idle;
     bar.querySelector('[data-cmd=end]').hidden = idle;
-    bar.querySelector('[data-cmd=pause]').hidden = idle;
-    bar.querySelector('[data-cmd=pause]').textContent = v.pausedLeft ? 'Resume' : 'Pause';
     bar.querySelector('[data-cmd=sound]').textContent = Sound.on ? 'Sound on' : 'Sound off';
     bar.querySelector('[data-cmd=newroom]').hidden = !idle;
   }
@@ -220,9 +220,9 @@
   // Shrink long clues so they never break mid-word. `room` = how many vw of card width a clue gets.
   function clueStyle(clue, room) {
     const len = Math.max(4, [...String(clue || '')].length);
-    return `style="font-size:min(2.1vw, ${(room / (len * 0.78)).toFixed(2)}vw)"`;
+    return `style="font-size:min(5.5vw, ${(room / (len * 0.74)).toFixed(2)}vw)"`;
   }
-  const finalBanner = (v) => (v.final ? '<div class="final-banner">Final round · double points · faster timers</div>' : '');
+  const finalBanner = (v) => (v.final ? '<div class="final-banner">Final round · double points</div>' : '');
 
   const BUILD = {
     lobby(v) {
@@ -260,14 +260,14 @@
       <div class="intro">
         <h2 class="big">How it works</h2>
         <div class="steps">
-          <div class="step"><div class="num">1</div><h3>Peek</h3><p>Everyone gets a secret word. Most of you share it. Two people got a <b>close cousin</b> and don't know it. One person only sees the <b>category</b>.</p></div>
-          <div class="step"><div class="num">2</div><h3>Drop one word</h3><p>Type a one-word clue. If anyone else types the <b>same clue</b>, both get cancelled. Be subtle, but not too subtle.</p></div>
-          <div class="step"><div class="num">3</div><h3>Vote quietly</h3><p>Pick the <b>2 players</b> you think are off-signal. Starting to doubt your own word? <b>Guess the real word</b> for bonus points.</p></div>
+          <div class="step"><div class="num">1</div><h3>Peek</h3><p>Everyone gets the same secret word, except the <b>imposters</b>. They only see the <b>category</b>.</p></div>
+          <div class="step"><div class="num">2</div><h3>Drop one word</h3><p>Type a one-word clue, never the word itself. If anyone else types the <b>same clue</b>, both get cancelled. Be subtle, but not too subtle.</p></div>
+          <div class="step"><div class="num">3</div><h3>Vote quietly</h3><p>Pick the players you think are <b>imposters</b>. Imposters: <b>guess the real word</b> for bonus points.</p></div>
         </div>
         <div class="points">
           <span>Unique clue <b>+${P.unique}</b></span>
           <span>Each correct suspect <b>+${P.spot}</b></span>
-          <span>Off-signal but unspotted <b>+${P.stealth}</b></span>
+          <span>Imposter but unspotted <b>+${P.stealth}</b></span>
           <span>Cracked the real word <b>+${P.guess}</b></span>
           <span>Final round <b>×2</b></span>
         </div>
@@ -281,26 +281,18 @@
         <div class="eyebrow">Category</div>
         <div class="category">${esc(v.category)}</div>
         <h2 class="mega">Check your phone</h2>
-        <p class="sub">Memorize your word. Everyone has the same one… probably.</p>
       </div>`;
     },
 
+    // Every player's card, clue still hidden: dashed = still typing, green ✓ = locked in.
     clue(v) {
       const fresh = seatDone(v);
-      const done = v.seats.filter((s) => s.done).length;
-      const seats = v.seats.map((s) => `
-        <div class="seat ${s.done ? 'done' : ''} ${fresh.has(s.id) ? 'just' : ''} ${s.online ? '' : 'away'}">
-          ${avatar(s.name)}<div class="nm">${esc(s.name)}</div>
+      const cards = v.seats.map((s) => `
+        <div class="card empty ${s.done ? 'done' : 'waiting'} ${fresh.has(s.id) ? 'just' : ''} ${s.online ? '' : 'away'}">
+          <div class="card-name">${esc(s.name)}</div>
+          <div class="card-clue">${s.done ? '✓' : ''}</div>
         </div>`).join('');
-      return `
-      <div class="center">
-        ${finalBanner(v)}
-        <div class="eyebrow">Category · ${esc(v.category)}</div>
-        <h2 class="big">Drop <em>one</em> word on your phone</h2>
-        <p class="sub">Matching clues cancel each other out.</p>
-        <div class="seats" style="--cols:${cols(v.seats.length)}">${seats}</div>
-        <div class="counter"><b>${done}</b> / ${v.seats.length} locked in</div>
-      </div>`;
+      return `<div class="cards-stage"><div class="cards" style="--cols:${cols(v.seats.length)}">${cards}</div></div>`;
     },
 
     flip(v) {
@@ -308,38 +300,27 @@
       const cards = v.seats.map((s, i) => `
         <div class="card ${s.cancelled ? 'cancelled' : ''} ${s.clue ? '' : 'empty'}" style="--i:${i};--n:${n}">
           <div class="card-name">${esc(s.name)}</div>
-          <div class="card-clue" ${clueStyle(s.clue, 84 / cols(n))}>${esc(s.clue || '…')}</div>
+          <div class="card-clue" ${clueStyle(s.clue, 88 / cols(n))}>${esc(s.clue || '…')}</div>
           ${s.cancelled ? '<div class="stamp">Cancelled</div>' : ''}
         </div>`).join('');
-      const nc = v.seats.filter((s) => s.cancelled).length;
-      return `
-      <div class="cards-stage">
-        <div class="cards-head"><h2 class="big">The clues are in</h2><p class="sub">${nc ? `${nc} clues matched someone else's and got cancelled.` : 'No duplicates this round. Impressive.'} Study them before you vote.</p></div>
-        <div class="cards anim-flip" style="--cols:${cols(n)}">${cards}</div>
-      </div>`;
+      return `<div class="cards-stage"><div class="cards anim-flip" style="--cols:${cols(n)}">${cards}</div></div>`;
     },
 
     vote(v) {
       const fresh = seatDone(v);
-      const done = v.seats.filter((s) => s.done).length;
       const cards = v.seats.map((s) => `
-        <div class="card ${s.cancelled ? 'cancelled static' : ''} ${s.clue ? '' : 'empty'} ${s.done ? 'voted' : ''} ${fresh.has(s.id) ? 'just' : ''}">
+        <div class="card ${s.cancelled ? 'cancelled static' : ''} ${s.clue ? '' : 'empty'} ${s.done ? 'done' : 'waiting'} ${fresh.has(s.id) ? 'just' : ''} ${s.online ? '' : 'away'}">
           <div class="card-name">${esc(s.name)}</div>
-          <div class="card-clue" ${clueStyle(s.clue, 84 / cols(v.seats.length))}>${esc(s.clue || '…')}</div>
+          <div class="card-clue" ${clueStyle(s.clue, 88 / cols(v.seats.length))}>${esc(s.clue || '…')}</div>
+          ${s.done ? '<div class="tick">✓</div>' : ''}
           ${s.cancelled ? '<div class="stamp">Cancelled</div>' : ''}
-          <div class="voted-dot" title="voted"></div>
         </div>`).join('');
-      return `
-      <div class="cards-stage">
-        <div class="cards-head"><h2 class="big">Who's off-signal?</h2><p class="sub">Pick ${v.picks} suspect${v.picks === 1 ? '' : 's'} on your phone. Doubting your own word? Guess the real one.</p></div>
-        <div class="cards" style="--cols:${cols(v.seats.length)}">${cards}</div>
-        <div class="counter"><b>${done}</b> / ${v.seats.length} votes locked</div>
-      </div>`;
+      return `<div class="cards-stage"><div class="cards" style="--cols:${cols(v.seats.length)}">${cards}</div></div>`;
     },
 
     reveal(v) {
       const n = v.seats.length;
-      const ROLE = { decoy: 'Decoy', blind: 'Blind' };
+      const ROLE = { imposter: 'Imposter' };
       const cards = v.seats.map((s, i) => `
         <div class="card role-${s.role} ${s.cancelled ? 'cancelled static' : ''} ${s.clue ? '' : 'empty'}" style="--i:${i}">
           ${ROLE[s.role] ? `<div class="badge">${ROLE[s.role]}</div>` : ''}
@@ -356,9 +337,7 @@
       return `
       <div class="reveal">
         <div class="words">
-          <div class="word real"><span>Real word</span><b>${esc(v.reveal.real)}</b></div>
-          <div class="vs">vs</div>
-          <div class="word decoy"><span>Decoy word</span><b>${esc(v.reveal.decoy)}</b></div>
+          <div class="word real"><span>The word was</span><b>${esc(v.reveal.real)}</b></div>
         </div>
         <div class="reveal-body">
           <div class="cards reveal-cards" style="--cols:${cols(n)}">${cards}</div>
@@ -387,27 +366,6 @@
       </div>`;
     },
   };
-
-  // ---------- timer / progress ----------
-  let lastSec = -1;
-  setInterval(() => {
-    if (!V) return;
-    const left = V.pausedLeft ? V.pausedLeft : Math.max(0, V.endsAt - Date.now());
-    const timer = $('#timer');
-    if (!V.endsAt && !V.pausedLeft) {
-      timer.textContent = '';
-      $('#progressFill').style.width = '0%';
-      return;
-    }
-    const sec = Math.ceil(left / 1000);
-    timer.textContent = V.pausedLeft ? 'Paused' : sec >= 60 ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}` : String(sec);
-    timer.classList.toggle('urgent', !V.pausedLeft && sec <= 5 && (V.phase === 'clue' || V.phase === 'vote'));
-    $('#progressFill').style.width = V.dur ? `${Math.min(100, (left / V.dur) * 100)}%` : '0%';
-    if (sec !== lastSec) {
-      if (!V.pausedLeft && sec > 0 && sec <= 5 && (V.phase === 'clue' || V.phase === 'vote')) Sound.tick(sec <= 2);
-      lastSec = sec;
-    }
-  }, 100);
 
   // ---------- controls ----------
   let armed = '';
@@ -446,7 +404,7 @@
   document.addEventListener('keydown', (e) => {
     if ((e.target.closest && e.target.closest('input, textarea')) || e.metaKey || e.ctrlKey || e.altKey) return;
     const k = e.key.toLowerCase();
-    const map = { s: 'start', n: 'next', arrowright: 'next', ' ': 'next', p: 'pause', e: 'end', m: 'sound' };
+    const map = { s: 'start', n: 'next', arrowright: 'next', ' ': 'next', e: 'end', m: 'sound' };
     if (k === '?' || k === '/') { window.open('/how', '_blank', 'noopener'); return; }
     if (k === 'h') { $('#hostbar').classList.toggle('hidden'); return; }
     if (map[k]) {

@@ -49,17 +49,12 @@ kbd {
   background: var(--blind); color: #231a00; font-weight: 800; font-size: 0.85em;
 }
 .timer-wrap { display: flex; justify-content: flex-end; align-items: center; gap: 1vw; }
-.timer {
-  font-variant-numeric: tabular-nums; font-weight: 900; font-size: 3.6vw; min-width: 5vw; text-align: right;
-  transition: color 0.2s;
-}
-.timer.urgent { color: var(--noise); animation: pulse 1s infinite; }
+.next-hint { color: var(--muted); font-size: 2.4vw; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+.next-hint b { color: var(--text); }
 .pill {
   padding: 0.35em 0.9em; border-radius: 99px; background: rgba(255, 93, 143, 0.15);
   border: 1px solid var(--noise); color: var(--noise); font-weight: 700;
 }
-.progress { position: absolute; left: 2.5vw; right: 2.5vw; bottom: 0; height: 0.45vh; background: var(--panel); border-radius: 9px; overflow: hidden; }
-#progressFill { height: 100%; width: 0; background: linear-gradient(90deg, var(--signal), var(--noise)); transition: width 0.12s linear; }
 
 /* ---------- stage ---------- */
 .stage { position: relative; padding: 2vh 2.5vw 3vh; min-height: 0; display: flex; flex-direction: column; }
@@ -71,8 +66,6 @@ kbd {
 .big { font-size: 3.2vw; font-weight: 900; margin: 0.6vh 0; letter-spacing: -0.01em; }
 .big em { font-style: normal; color: var(--signal); }
 .sub { font-size: 1.6vw; color: var(--muted); margin: 0.5vh 0 0; }
-.counter { text-align: center; margin-top: 3vh; font-size: 1.8vw; color: var(--muted); }
-.counter b { color: var(--text); font-size: 1.3em; }
 .final-banner {
   margin-bottom: 2.5vh; padding: 0.5em 1.4em; border-radius: 99px; font-weight: 800; font-size: 1.4vw;
   background: rgba(255, 197, 77, 0.14); border: 1px solid var(--blind); color: var(--blind);
@@ -139,27 +132,18 @@ kbd {
 }
 .points b { color: var(--ok); }
 
-/* ---------- clue seats ---------- */
-.seats { display: grid; grid-template-columns: repeat(var(--cols), 1fr); gap: 1.4vw 1.2vw; margin-top: 4vh; width: 100%; max-width: 90vw; }
-.seat { display: flex; flex-direction: column; align-items: center; gap: 0.8vh; transition: opacity 0.3s; }
-.seat .av { width: 5vw; height: 5vw; font-size: 2.2vw; background: var(--panel-2); color: var(--muted); border: 2px solid var(--line); transition: all 0.3s; }
-.seat .nm { font-weight: 700; font-size: 1.25vw; color: var(--muted); max-width: 11vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.seat.done .av { background: var(--ok); color: #03251a; border-color: var(--ok); }
-.seat.done .nm { color: var(--text); }
-.seat.just .av { animation: popin 0.5s cubic-bezier(.3, 1.6, .5, 1) both; }
-.seat.away { opacity: 0.35; }
 
 /* ---------- cards ---------- */
 .cards-stage { flex: 1; display: flex; flex-direction: column; min-height: 0; }
-.cards-head { text-align: center; margin-bottom: 2.4vh; }
-.cards { display: grid; grid-template-columns: repeat(var(--cols), 1fr); gap: 1vw; perspective: 1200px; align-content: center; flex: 1; }
+.cards { display: grid; grid-template-columns: repeat(var(--cols), 1fr); grid-auto-rows: minmax(15vh, 1fr); gap: 1vw; perspective: 1200px; align-content: stretch; flex: 1; min-height: 0; }
+.hdr-cat { color: var(--signal); }
 .card {
   position: relative; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
   padding: 1.6vh 0.8vw 2vh; text-align: center; min-height: 15vh; display: flex; flex-direction: column; justify-content: center;
   overflow: hidden;
 }
-.card-name { color: var(--muted); font-weight: 700; font-size: 1.15vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.card-clue { font-size: 2.1vw; font-weight: 900; margin-top: 0.6vh; overflow-wrap: anywhere; text-transform: uppercase; white-space: nowrap; letter-spacing: 0.02em; position: relative; }
+.card-name { color: var(--muted); font-weight: 800; font-size: min(2.3vw, 4.5vh); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.card-clue { font-size: 5.5vw; font-weight: 900; margin-top: 0.6vh; overflow-wrap: anywhere; text-transform: uppercase; white-space: nowrap; letter-spacing: 0.02em; position: relative; }
 .card.empty .card-clue { color: var(--line); }
 .card .card-clue::after {
   content: ''; position: absolute; left: -4%; right: -4%; top: 52%; height: 0.35vw; background: var(--noise);
@@ -179,9 +163,14 @@ kbd {
 .anim-flip .card.cancelled .stamp { animation: stamp 0.35s cubic-bezier(.3, 1.6, .5, 1) both; animation-delay: calc(var(--n) * 110ms + 650ms); }
 .anim-flip .card.cancelled { animation: flipin 0.6s cubic-bezier(.2, .8, .2, 1) both, shake 0.4s calc(var(--n) * 110ms + 550ms); animation-delay: calc(var(--i) * 110ms), calc(var(--n) * 110ms + 550ms); background: var(--panel); }
 
-.voted-dot { display: none; position: absolute; left: 0.6vw; top: 0.8vh; width: 0.8vw; height: 0.8vw; border-radius: 50%; background: var(--ok); }
-.card.voted .voted-dot { display: block; }
-.card.just .voted-dot { animation: popin 0.5s cubic-bezier(.3, 1.6, .5, 1) both; }
+/* clue + vote: every player's card is on screen. Dashed = still typing/voting, green = done. */
+.card.waiting { border-style: dashed; border-width: 2px; }
+.card.done { border-color: var(--ok); box-shadow: inset 0 0 0 1px var(--ok); }
+.card.done .card-name { color: var(--text); }
+.card.empty.done .card-clue { color: var(--ok); }
+.card .tick { position: absolute; top: 0.6vh; right: 0.7vw; color: var(--ok); font-weight: 900; font-size: 1.6vw; }
+.card.just { animation: popin 0.5s cubic-bezier(.3, 1.6, .5, 1) both; }
+.card.away { opacity: 0.35; }
 
 /* ---------- reveal ---------- */
 .reveal { flex: 1; display: flex; flex-direction: column; min-height: 0; }
@@ -190,14 +179,10 @@ kbd {
 .word span { display: block; text-transform: uppercase; letter-spacing: 0.18em; font-size: 1vw; font-weight: 800; }
 .word b { display: block; font-size: 3.4vw; font-weight: 900; letter-spacing: 0.01em; }
 .word.real { border-color: var(--signal); color: var(--signal); background: rgba(63, 224, 255, 0.08); animation: popin 0.6s 0.2s cubic-bezier(.3, 1.5, .5, 1) both; }
-.word.decoy { border-color: var(--noise); color: var(--noise); background: rgba(255, 93, 143, 0.08); animation: popin 0.6s 0.9s cubic-bezier(.3, 1.5, .5, 1) both; }
-.vs { color: var(--muted); font-weight: 800; font-size: 1.6vw; animation: fade 0.4s 0.6s both; }
 .reveal-body { flex: 1; display: grid; grid-template-columns: 1fr 19vw; gap: 1.5vw; min-height: 0; }
 .reveal-cards .card { min-height: 17vh; padding-top: 4.4vh; }
 .reveal-cards .card.role-signal { animation: dimdown 0.5s 1.7s forwards; }
-.reveal-cards .card.role-decoy, .reveal-cards .card.role-blind { animation: spotlight 0.6s 1.6s cubic-bezier(.3, 1.5, .5, 1) both; }
-.reveal-cards .card.role-decoy { --rc: var(--noise); }
-.reveal-cards .card.role-blind { --rc: var(--blind); }
+.reveal-cards .card.role-imposter { animation: spotlight 0.6s 1.6s cubic-bezier(.3, 1.5, .5, 1) both; --rc: var(--noise); }
 .badge {
   position: absolute; top: 0.7vh; left: 50%; transform: translateX(-50%); padding: 0.15em 0.8em; border-radius: 99px;
   font-size: 0.9vw; font-weight: 900; letter-spacing: 0.15em; text-transform: uppercase; background: var(--rc); color: #1a0710;
