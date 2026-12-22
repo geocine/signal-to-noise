@@ -3,7 +3,7 @@
   'use strict';
   const $ = (s) => document.querySelector(s);
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const PHASE = { lobby: 'Lobby', intro: 'How to play', peek: 'Word peek', clue: 'Clue drop', flip: 'Flip & cross-out', vote: 'Secret vote', reveal: 'Reveal', podium: 'Final results' };
+  const PHASE = { lobby: 'Lobby', clue: 'Clue drop', vote: 'Secret vote', reveal: 'Reveal', podium: 'Final results' };
   const params = new URLSearchParams(location.search);
   const brk = SNNet.broker(location.search);
   const LS_ROOM = 'sn_tv_room';
@@ -162,9 +162,8 @@
     clearTimeout(onEnter.t);
     onEnter.t = setTimeout(() => stage.classList.remove('enter'), 700); // later re-renders must not replay it
     switch (v.phase) {
-      case 'intro': case 'peek': case 'vote': Sound.whoosh(); break;
       case 'clue': Sound.pop(); break;
-      case 'flip': {
+      case 'vote': {
         const n = v.seats.length;
         v.seats.forEach((s, i) => later(i * 110, Sound.flip));
         if (v.seats.some((s) => s.cancelled)) later(n * 110 + 550, Sound.thud);
@@ -176,13 +175,12 @@
   }
 
   function renderHeader(v) {
-    const inGame = v.phase !== 'lobby' && v.phase !== 'podium' && v.phase !== 'intro';
+    const inGame = v.phase !== 'lobby' && v.phase !== 'podium';
     $('#roundLabel').innerHTML = inGame
       ? `Round ${v.round} / ${v.rounds}${v.final ? ' <span class="tag-final">Final · ×2</span>' : ''}`
       : v.phase === 'lobby' ? `Room <b>${esc(v.room)}</b>` : '';
-    const showCat = v.category && ['clue', 'flip', 'vote'].includes(v.phase);
     const label = v.phase === 'vote' && v.picks ? `Find ${v.picks === 1 ? 'the imposter' : `${v.picks} imposters`}` : PHASE[v.phase] || '';
-    $('#phaseLabel').innerHTML = esc(label) + (showCat ? ` · <span class="hdr-cat">${esc(v.category)}</span>` : '');
+    $('#phaseLabel').textContent = label;
     document.body.dataset.phase = v.phase;
     const waiting = (v.phase === 'clue' || v.phase === 'vote') && v.seats;
     $('#nextHint').innerHTML = waiting ? `<b>${v.seats.filter((s) => s.done).length}</b>/${v.seats.length}` : '';
@@ -190,7 +188,7 @@
 
   function renderStage(v, entered) {
     const build = BUILD[v.phase] || (() => '');
-    const html = build(v);
+    const html = build(v, entered);
     if (html !== lastHtml || entered) {
       $('#stage').innerHTML = html;
       lastHtml = html;
@@ -222,7 +220,6 @@
     const len = Math.max(4, [...String(clue || '')].length);
     return `style="font-size:min(5.5vw, ${(room / (len * 0.74)).toFixed(2)}vw)"`;
   }
-  const finalBanner = (v) => (v.final ? '<div class="final-banner">Final round · double points</div>' : '');
 
   const BUILD = {
     lobby(v) {
@@ -254,36 +251,6 @@
       </div>`;
     },
 
-    intro() {
-      const P = SNGame.PTS;
-      return `
-      <div class="intro">
-        <h2 class="big">How it works</h2>
-        <div class="steps">
-          <div class="step"><div class="num">1</div><h3>Peek</h3><p>Everyone gets the same secret word, except the <b>imposters</b>. They only see the <b>category</b>.</p></div>
-          <div class="step"><div class="num">2</div><h3>Drop one word</h3><p>Type a one-word clue, never the word itself. If anyone else types the <b>same clue</b>, both get cancelled. Be subtle, but not too subtle.</p></div>
-          <div class="step"><div class="num">3</div><h3>Vote quietly</h3><p>Pick the players you think are <b>imposters</b>. Imposters: <b>guess the real word</b> for bonus points.</p></div>
-        </div>
-        <div class="points">
-          <span>Unique clue <b>+${P.unique}</b></span>
-          <span>Each correct suspect <b>+${P.spot}</b></span>
-          <span>Imposter but unspotted <b>+${P.stealth}</b></span>
-          <span>Cracked the real word <b>+${P.guess}</b></span>
-          <span>Final round <b>×2</b></span>
-        </div>
-      </div>`;
-    },
-
-    peek(v) {
-      return `
-      <div class="center">
-        ${finalBanner(v)}
-        <div class="eyebrow">Category</div>
-        <div class="category">${esc(v.category)}</div>
-        <h2 class="mega">Check your phone</h2>
-      </div>`;
-    },
-
     // Every player's card, clue still hidden: dashed = still typing, green ✓ = locked in.
     clue(v) {
       const fresh = seatDone(v);
@@ -295,27 +262,18 @@
       return `<div class="cards-stage"><div class="cards" style="--cols:${cols(v.seats.length)}">${cards}</div></div>`;
     },
 
-    flip(v) {
+    // The clues flip in on entry (with the cancel strike-through); later re-renders only update the vote marks.
+    vote(v, entered) {
+      const fresh = seatDone(v);
       const n = v.seats.length;
       const cards = v.seats.map((s, i) => `
-        <div class="card ${s.cancelled ? 'cancelled' : ''} ${s.clue ? '' : 'empty'}" style="--i:${i};--n:${n}">
+        <div class="card ${s.cancelled ? 'cancelled' : ''} ${s.clue ? '' : 'empty'} ${s.done ? 'done' : 'waiting'} ${fresh.has(s.id) ? 'just' : ''} ${s.online ? '' : 'away'}" style="--i:${i};--n:${n}">
           <div class="card-name">${esc(s.name)}</div>
           <div class="card-clue" ${clueStyle(s.clue, 88 / cols(n))}>${esc(s.clue || '…')}</div>
-          ${s.cancelled ? '<div class="stamp">Cancelled</div>' : ''}
-        </div>`).join('');
-      return `<div class="cards-stage"><div class="cards anim-flip" style="--cols:${cols(n)}">${cards}</div></div>`;
-    },
-
-    vote(v) {
-      const fresh = seatDone(v);
-      const cards = v.seats.map((s) => `
-        <div class="card ${s.cancelled ? 'cancelled static' : ''} ${s.clue ? '' : 'empty'} ${s.done ? 'done' : 'waiting'} ${fresh.has(s.id) ? 'just' : ''} ${s.online ? '' : 'away'}">
-          <div class="card-name">${esc(s.name)}</div>
-          <div class="card-clue" ${clueStyle(s.clue, 88 / cols(v.seats.length))}>${esc(s.clue || '…')}</div>
           ${s.done ? '<div class="tick">✓</div>' : ''}
           ${s.cancelled ? '<div class="stamp">Cancelled</div>' : ''}
         </div>`).join('');
-      return `<div class="cards-stage"><div class="cards" style="--cols:${cols(v.seats.length)}">${cards}</div></div>`;
+      return `<div class="cards-stage"><div class="cards ${entered ? 'anim-flip' : ''}" style="--cols:${cols(n)}">${cards}</div></div>`;
     },
 
     reveal(v) {

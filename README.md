@@ -3,7 +3,7 @@
 A quiet party game for 3–24 players. The TV shows the shared
 screen; everyone plays silently on their own phone at the same time.
 
-Each round most players get the **real word** and 1–3 **imposters** get only the category.
+Each round most players get the **real word** and 1–3 **imposters** get nothing (not even a category: they bluff from the other clues).
 Everyone types one clue; nobody can type the secret word itself. Duplicate clues cancel (plurals, word endings like FLY/FLYING and small typos count as duplicates; synonyms do not). Then
 everyone votes for as many suspects as there are imposters, and imposters can guess the real word.
 
@@ -26,7 +26,7 @@ public/
   js/game.js    game engine (rounds, roles, scoring, awards); also runs in Node
   js/host.js    MQTT transport for the host
   js/net.js     broker list and topic layout
-  js/words.js   39 secret words with categories, edit freely (AIRPORT is kept out: the slides use it as the example)
+  js/words.js   39 secret words, edit freely (the category field is only for sorting; players never see it) (AIRPORT is kept out: the slides use it as the example)
   vendor/       mqtt.js and qrcode-generator (bundled, no CDN)
 ```
 
@@ -42,9 +42,11 @@ public/
 
 1. Open `https://<your-site>/tv` on the TV computer (full screen: F11) and click **Open the room**.
 2. Players scan the QR code (or open the site and type the 4-letter room code) and enter a name.
-3. Press **S** to start: a rules screen, then 5 rounds (round 5 is worth double), then the podium.
+3. Press **S** to start: 5 rounds (round 5 is worth double), then the podium. Each round is three screens:
+   **Clue** (the phone flashes your word for 4 seconds, then hides it: remember it) →
+   **Vote** (the clues flip in on the TV) → **Reveal**.
    There are no timers. Clue and vote move on by themselves once every connected player is in;
-   the host presses **N** to move past every other screen, or to skip someone who is taking too long.
+   the host presses **N** after the reveal, or to skip someone who is taking too long.
 
 Host keys on the TV: **S** start · **N** / → next step · **E** twice: end game · **M** mute · **H** hide the host bar.
 Hover a player chip in the lobby and click × twice to remove them.

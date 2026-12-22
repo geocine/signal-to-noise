@@ -108,7 +108,7 @@ function act(b, send) {
       enteredAt = Date.now();
       const c = game.cur;
       if (game.phase === 'reveal') {
-        console.log(`\n== Round ${c.n}/${ROUNDS}${c.final ? ' (FINAL x2)' : ''}: ${c.pair.real} [${c.pair.category}], ${c.picks} imposter(s)`);
+        console.log(`\n== Round ${c.n}/${ROUNDS}${c.final ? ' (FINAL x2)' : ''}: ${c.pair.real}, ${c.picks} imposter(s)`);
         for (const id of c.ids) {
           const res = c.results[id];
           const votes = (c.votes[id] || []).map((t) => c.names[t]).join('+') || '-';

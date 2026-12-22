@@ -15,7 +15,8 @@
   const MAX_IMPOSTERS = 3;
   const AUTO_MS = 1500; // pause after the last clue/vote lands before moving on, so the TV can show it
   const PTS = { unique: 50, spot: 100, stealth: 100, guess: 150 };
-  const ROUND_PHASES = ['peek', 'clue', 'flip', 'vote', 'reveal'];
+  // A round is three screens: clue -> vote (the clues flip in here) -> reveal.
+  const ROUND_PHASES = ['clue', 'vote', 'reveal'];
 
   // ---------- helpers ----------
   function rid(n) {
@@ -165,7 +166,7 @@
       Object.assign(this, o);
       // Saves from older versions: timer fields and Decoy/Blind roles.
       for (const k of ['endsAt', 'dur', 'pausedLeft']) delete this[k];
-      if (this.cur && Object.values(this.cur.roles || {}).some((r) => r === 'decoy' || r === 'blind')) this.toLobby();
+      if (['intro', 'peek', 'flip'].includes(this.phase) || (this.cur && Object.values(this.cur.roles || {}).some((r) => r === 'decoy' || r === 'blind'))) this.toLobby();
       // Grace period: treat everyone as present until their pings would have resumed.
       for (const p of Object.values(this.players)) p.lastSeen = this.now();
       return this;
@@ -282,10 +283,11 @@
       this.round = 0;
       this.cur = null;
       this.podium = null;
-      this.setPhase('intro');
+      return this.startRound(1);
     }
 
-    // No timers: phases change when the host presses Next, or (clue, vote) once everyone online is done.
+    // No timers: clue and vote move on once everyone online is done (or the host presses Next);
+    // reveal waits for the host.
     setPhase(phase) {
       this.phase = phase;
       this.autoAt = 0;
@@ -306,10 +308,7 @@
 
     advance() {
       switch (this.phase) {
-        case 'intro': return this.startRound(1);
-        case 'peek': return this.setPhase('clue');
-        case 'clue': return this.enterFlip();
-        case 'flip': return this.setPhase('vote');
+        case 'clue': return this.enterVote();
         case 'vote': return this.enterReveal();
         case 'reveal': return this.round < ROUNDS ? this.startRound(this.round + 1) : this.finish();
       }
@@ -340,7 +339,7 @@
         picks: nImp,
         clues: {}, cancelled: {}, votes: {}, guesses: {}, locked: {}, results: null,
       };
-      this.setPhase('peek');
+      this.setPhase('clue');
     }
 
     wordFor(id) {
@@ -391,7 +390,7 @@
       if (done) this.autoAt = this.now() + AUTO_MS;
     }
 
-    enterFlip() {
+    enterVote() {
       const c = this.cur;
       const list = Object.entries(c.clues);
       for (let i = 0; i < list.length; i++) {
@@ -399,7 +398,7 @@
           if (sameClue(list[i][1], list[j][1])) c.cancelled[list[i][0]] = c.cancelled[list[j][0]] = true;
         }
       }
-      this.setPhase('flip');
+      this.setPhase('vote');
     }
 
     enterReveal() {
@@ -491,13 +490,12 @@
       v.players = this.list().map((p) => ({ id: p.id, name: p.name, online: this.online(p), score: p.score }));
       v.ranking = this.ranking();
       if (c && ROUND_PHASES.includes(ph)) {
-        v.category = c.pair.category;
         v.picks = c.picks;
         v.seats = c.ids.map((id) => {
           const s = { id, name: c.names[id], online: this.online(this.players[id]) };
           if (ph === 'clue') s.done = !!c.clues[id];
           if (ph === 'vote') s.done = !!c.locked[id];
-          if (ph === 'flip' || ph === 'vote' || ph === 'reveal') { s.clue = c.clues[id] || null; s.cancelled = !!c.cancelled[id]; }
+          if (ph === 'vote' || ph === 'reveal') { s.clue = c.clues[id] || null; s.cancelled = !!c.cancelled[id]; }
           if (ph === 'reveal') {
             const r = c.results[id];
             Object.assign(s, { role: r.role, against: r.against, guessed: r.guessed, stealth: r.stealth, delta: r.delta, guess: r.role === 'imposter' ? c.guesses[id] || '' : '' });
@@ -522,11 +520,11 @@
       v.inRound = !!(c && ROUND_PHASES.includes(ph) && c.ids.includes(p.id));
       if (v.inRound) {
         const role = c.roles[p.id];
-        v.card = { category: c.pair.category, word: this.wordFor(p.id) };
+        v.card = { word: this.wordFor(p.id) }; // no category: imposters get nothing to go on
         v.total = c.ids.length;
         v.myClue = c.clues[p.id] || null;
         v.clueCount = Object.keys(c.clues).length;
-        if (ph !== 'peek' && ph !== 'clue') v.myCancelled = !!c.cancelled[p.id];
+        if (ph !== 'clue') v.myCancelled = !!c.cancelled[p.id];
         if (ph === 'vote' || ph === 'reveal') {
           v.vote = { picks: c.votes[p.id] || [], guess: c.guesses[p.id] || '', locked: !!c.locked[p.id], max: c.picks, lockedCount: Object.keys(c.locked).length };
           v.options = c.ids.filter((id) => id !== p.id).map((id) => ({ id, name: c.names[id], clue: c.clues[id] || null, cancelled: !!c.cancelled[id] }));

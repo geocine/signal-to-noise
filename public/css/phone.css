@@ -39,8 +39,6 @@ b { font-weight: 800; }
 }
 .wc-cat { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.12em; color: var(--muted); font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .wc-word { font-weight: 900; font-size: 1.15rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.word-chip.has-word .wc-word { color: var(--signal); letter-spacing: 0.03em; }
-.word-chip.masked .wc-word { color: var(--muted); font-weight: 600; font-size: 0.95rem; }
 .top-right { text-align: right; }
 .round-tag { font-size: 0.75rem; color: var(--muted); font-weight: 700; white-space: nowrap; }
 .banner {
@@ -89,7 +87,7 @@ input:focus { border-color: var(--signal); }
 #roomIn { text-transform: uppercase; letter-spacing: 0.3em; font-weight: 900; font-size: 1.4rem; text-align: center; }
 .fine { text-align: center; color: var(--muted); font-size: 0.8rem; margin-top: 18px; }
 
-/* ---------- lobby / intro ---------- */
+/* ---------- lobby ---------- */
 .names { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 16px; }
 .names span { padding: 5px 11px; border-radius: 99px; background: var(--panel); border: 1px solid var(--line); font-size: 0.85rem; font-weight: 700; }
 .rename { display: flex; gap: 8px; margin-top: 10px; }
@@ -97,13 +95,16 @@ input:focus { border-color: var(--signal); }
 .rules { text-align: left; color: var(--muted); padding-left: 1.2em; display: flex; flex-direction: column; gap: 10px; }
 .rules b { color: var(--text); }
 
-/* ---------- peek ---------- */
+/* ---------- word card (top of the clue screen; shows for a few seconds) ---------- */
 .peek {
-  margin-top: 6vh; text-align: center; padding: 34px 18px; border-radius: 22px;
+  position: relative; overflow: hidden; text-align: center; padding: 22px 16px; border-radius: 22px;
   background: var(--panel); border: 1px solid var(--line);
 }
 .peek-word { font-size: clamp(2rem, 11vw, 3.4rem); font-weight: 900; letter-spacing: 0.02em; margin: 12px 0; color: var(--signal); word-break: break-word; line-height: 1.05; transition: filter 0.2s; }
-.peek-word.masked { filter: blur(14px); }
+.peek-word.imp { color: var(--noise); text-transform: uppercase; }
+.peek-word.gone { color: var(--muted); letter-spacing: 0.3em; }
+.flash-bar { position: absolute; left: 0; bottom: 0; height: 4px; width: 100%; background: var(--signal); transform-origin: left; animation: drain linear forwards; }
+@keyframes drain { to { transform: scaleX(0); } }
 .peek-sub { color: var(--muted); margin: 0; }
 
 /* ---------- clue ---------- */

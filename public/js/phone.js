@@ -25,7 +25,10 @@
   let hostOnline = null;
   let joinTimer = null;
   let notice = '';
-  let hidden = localStorage.getItem('sn_hide') === '1';
+  // The secret word shows for a few seconds when a round starts, then stays hidden: players have
+  // to remember it, and a seatmate glancing over later can't tell a Signal from an imposter.
+  const WORD_MS = 4000;
+  let flashTimer = null;
 
   const secretKey = (r) => 'sn_secret_' + r;
   const joinedKey = (r) => 'sn_joined_' + r;
@@ -216,7 +219,7 @@
       const phaseKey = S.phase + S.round;
       if (phaseKey !== lastPhase) {
         lastPhase = phaseKey;
-        if (S.inRound) buzz({ peek: [40], clue: [25], vote: [25, 60, 25], reveal: [60] }[S.phase] || 0);
+        if (S.inRound) buzz({ clue: [40], vote: [25, 60, 25], reveal: [60] }[S.phase] || 0);
       }
       const html = (SCREENS[S.phase] || (() => ''))(S);
       const scr = $('#screen');
@@ -234,29 +237,34 @@
     const top = $('#top');
     top.hidden = !joined || !S;
     if (!S) return;
-    if (S.inRound && S.card) {
-      chip.classList.add('has-word');
-      chip.classList.toggle('masked', hidden);
-      $('.wc-cat', chip).textContent = S.card.category;
-      $('.wc-word', chip).textContent = hidden ? 'tap to show' : S.card.word || '???';
-    } else {
-      chip.classList.remove('has-word', 'masked');
-      $('.wc-cat', chip).textContent = `Room ${room}`;
-      $('.wc-word', chip).textContent = S.me.name;
-    }
-    const tag = S.round && S.phase !== 'lobby' && S.phase !== 'podium' && S.phase !== 'intro'
+    $('.wc-cat', chip).textContent = `Room ${room}`;
+    $('.wc-word', chip).textContent = S.me.name;
+    const tag = S.round && S.phase !== 'lobby' && S.phase !== 'podium'
       ? `Round ${S.round}/${S.rounds}${S.final ? ' · ×2' : ''}` : '';
     $('#roundTag').textContent = tag;
   }
 
-  $('#wordChip').addEventListener('click', () => {
-    if (!S || !S.inRound) return;
-    hidden = !hidden;
-    localStorage.setItem('sn_hide', hidden ? '1' : '0');
-    renderTop();
-    const big = $('.peek-word');
-    if (big) big.classList.toggle('masked', hidden);
-  });
+  // ms of word display left for this round. The first sighting is saved, so a refresh doesn't show it again.
+  function wordLeft(s) {
+    const k = [room, s.round, s.card.word || '-'].join('|');
+    let seen = null;
+    try { seen = JSON.parse(localStorage.getItem('sn_seen') || 'null'); } catch (e) { /* ignore */ }
+    if (!seen || seen.k !== k) { seen = { k, t: Date.now() }; localStorage.setItem('sn_seen', JSON.stringify(seen)); }
+    return Math.max(0, WORD_MS - (Date.now() - seen.t));
+  }
+  function wordBox(s) {
+    const left = s.phase === 'clue' && !s.myClue ? wordLeft(s) : 0;
+    clearTimeout(flashTimer);
+    if (left > 0) flashTimer = setTimeout(() => { const b = $('#wordBox'); if (b && S) b.outerHTML = wordBox(S); }, left);
+    const face = left <= 0 ? '<div class="peek-word gone">• • •</div>'
+      : s.card.word ? `<div class="peek-word">${esc(s.card.word)}</div>` : '<div class="peek-word imp">Imposter</div>';
+    return `
+      <div class="peek" id="wordBox">
+        <div class="eyebrow">Your word</div>
+        ${face}
+        ${left > 0 ? `<div class="flash-bar" style="animation-duration:${left}ms"></div>` : ''}
+      </div>`;
+  }
 
   // ---------- join screen ----------
   function mountJoin() {
@@ -292,7 +300,7 @@
   // ---------- game screens ----------
   const ROLE = {
     signal: { name: 'Signal', desc: 'You had the real word.' },
-    imposter: { name: 'Imposter', desc: 'You only had the category.' },
+    imposter: { name: 'Imposter', desc: 'You had no word.' },
   };
 
   const waitNext = () => `
@@ -313,23 +321,6 @@
         <form id="renameForm" class="rename" hidden><input id="renameIn" maxlength="16" value="${esc(s.me.name)}"><button class="btn small">Save</button></form>
       </div>`,
 
-    intro: () => `
-      <div class="msg">
-        <h1>Get comfy</h1>
-        <ol class="rules">
-          <li>You'll get a secret word. A few <b>imposters</b> only get the category.</li>
-          <li>Type <b>one</b> word as a clue, never the word itself. Matching clues cancel.</li>
-          <li>Vote for the imposters. Imposter? Guess the real word.</li>
-        </ol>
-      </div>`,
-
-    peek: (s) => (s.inRound ? `
-      <div class="peek">
-        <div class="eyebrow">${esc(s.card.category)}</div>
-        <div class="peek-word ${hidden ? 'masked' : ''}">${esc(s.card.word || '???')}</div>
-        <p class="peek-sub">${s.card.word ? 'Memorize it. Keep it to yourself.' : 'You\'re an <b>imposter</b>. Blend in and work out the word.'}</p>
-      </div>` : waitNext()),
-
     clue: (s) => {
       if (!s.inRound) return waitNext();
       if (s.myClue) return `
@@ -340,24 +331,12 @@
         </div>`;
       return `
         <form id="clueForm" class="stack shake-target" autocomplete="off">
-          <h1>Your one-word clue</h1>
-          <p class="hint">${s.card.word ? 'Hint at your word without saying it.' : 'Fit the category and blend in.'} If someone types the same clue, both are cancelled.</p>
+          ${wordBox(s)}
           <input id="clueIn" class="big-input" maxlength="20" placeholder="one word" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="send">
           <div id="clueErr" class="err"></div>
           <button id="clueBtn" class="btn">Lock in clue</button>
           <p class="hint center"><b id="clueCount">${s.clueCount}/${s.total}</b> locked in</p>
         </form>`;
-    },
-
-    flip: (s) => {
-      if (!s.inRound) return waitNext();
-      return `
-        <div class="msg">
-          <h1>Eyes on the TV</h1>
-          <p>Your clue: <b>${esc(s.myClue || 'none')}</b></p>
-          ${s.myClue ? `<p class="late ${s.myCancelled ? 'bad' : 'good'}">${s.myCancelled ? 'Cancelled: someone had the same idea.' : 'Unique. Nice.'}</p>` : ''}
-          <p class="hint">Study everyone's clues. Voting is next.</p>
-        </div>`;
     },
 
     vote: (s) => {
@@ -381,7 +360,7 @@
           <h1 class="row-between">Pick ${s.vote.max} suspect${s.vote.max === 1 ? '' : 's'} <span id="pickCount" class="count-pill"></span></h1>
           <div class="opts">${opts}</div>
           <details class="guess-box" id="guessBox">
-            <summary>${s.card.word ? 'Guess the word' : 'Guess the real word'}</summary>
+            <summary>Guess the word</summary>
             <p class="hint">Only scores for imposters. Everyone has this box so it gives nothing away.</p>
             <input id="guessIn" maxlength="30" placeholder="the real word is…" autocapitalize="none" autocorrect="off" spellcheck="false">
           </details>
